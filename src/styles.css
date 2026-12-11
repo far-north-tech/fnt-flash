@@ -1,0 +1,297 @@
+:root {
+  --bg: #f6f7f9;
+  --card: #ffffff;
+  --text: #1c1f24;
+  --muted: #5e6672;
+  --border: #dde1e6;
+  --accent: #0b2540;
+  --accent-text: #ffffff;
+  --ok-bg: #e7f6ec;
+  --ok: #17663a;
+  --warn-bg: #fff6e0;
+  --warn: #7a5300;
+  --err-bg: #fdecec;
+  --err: #a11d1d;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111317;
+    --card: #1a1d23;
+    --text: #e6e8eb;
+    --muted: #9aa3ae;
+    --border: #2c313a;
+    --accent: #2cc4e8;
+    --accent-text: #0b2540;
+    --ok-bg: #12301f;
+    --ok: #7ad69c;
+    --warn-bg: #352a0c;
+    --warn: #f0c75e;
+    --err-bg: #3a1616;
+    --err: #ff9b9b;
+  }
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.brand-icon {
+  flex: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  /* The navy chip needs a light backdrop on a dark page. */
+  .brand-icon {
+    background: #e6edf3;
+    border-radius: 10px;
+    padding: 4px;
+  }
+}
+
+header h1 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+header p {
+  margin: 2px 0 0;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 20px;
+  margin-bottom: 16px;
+}
+
+.card h2 {
+  margin: 0 0 12px;
+  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.step {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6em;
+  height: 1.6em;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 0.85rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+
+label.check {
+  flex-direction: row;
+  align-items: center;
+  margin-top: 8px;
+}
+
+select,
+input[type="text"] {
+  font: inherit;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  min-width: 220px;
+}
+
+input[type="text"] {
+  font-family: ui-monospace, monospace;
+}
+
+button {
+  font: inherit;
+  padding: 8px 16px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+  margin-top: 8px;
+}
+
+button.link {
+  border: none;
+  background: none;
+  color: var(--accent);
+  padding: 0 8px 0 0;
+  text-decoration: underline;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.flash-mode {
+  margin-top: 14px;
+}
+
+.flash-mode h3 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+
+.flash-mode ol,
+.flash-mode ul {
+  margin: 0;
+  padding-left: 22px;
+}
+
+.flash-mode li + li {
+  margin-top: 4px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  margin: 12px 0 0;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+  min-width: 0;
+}
+
+.hash {
+  word-break: break-all;
+  font-size: 0.8rem;
+}
+
+.notice {
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin-top: 10px;
+  font-size: 0.92rem;
+}
+
+.notice.ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.notice.warning {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.notice.error,
+.card.error {
+  background: var(--err-bg);
+  color: var(--err);
+}
+
+details {
+  margin: 8px 0;
+  font-size: 0.9rem;
+}
+
+details summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+details.raw code {
+  display: block;
+  margin: 6px 0;
+  word-break: break-all;
+}
+
+details.advanced label {
+  margin-top: 8px;
+}
+
+.blockers {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  font-size: 0.9rem;
+}
+
+.progress {
+  margin-top: 12px;
+}
+
+.progress progress {
+  width: 100%;
+  height: 14px;
+}
+
+.progress-label {
+  font-size: 0.9rem;
+  margin-bottom: 4px;
+}
+
+.log {
+  max-height: 220px;
+  overflow: auto;
+  margin: 0;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.log .warning {
+  color: var(--warn);
+}
+
+.log .error {
+  color: var(--err);
+}
