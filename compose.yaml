@@ -1,0 +1,25 @@
+# docker compose up            → dev server with hot reload at http://localhost:5173
+# docker compose up preview    → production build (nginx) at http://localhost:8080
+# Bound to 127.0.0.1: WebUSB only works from https:// or localhost anyway.
+services:
+  dev:
+    build:
+      context: .
+      target: dev
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - .:/app
+      # Keep the container's node_modules (built for Linux/musl) out of the bind mount.
+      - node_modules:/app/node_modules
+
+  preview:
+    build:
+      context: .
+      target: prod
+    ports:
+      - "127.0.0.1:8080:80"
+    profiles: ["preview"]
+
+volumes:
+  node_modules:
