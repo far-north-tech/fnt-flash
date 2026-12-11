@@ -1,0 +1,3 @@
+# Lets the logged-in user open the STM32 ROM DFU bootloader ("STM32 BOOTLOADER", 0483:df11) from the browser.
+# Install: sudo cp udev/50-stm32-dfu.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger
+SUBSYSTEM=="usb", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="df11", TAG+="uaccess"
