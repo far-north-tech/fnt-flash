@@ -1,0 +1,55 @@
+// The boards this site knows about: their types, and which configuration is used.
+
+import { EXAMPLE_PROJECTS } from "./projects.example";
+
+/** How the ROM DFU bootloader of the project's MCU describes its internal flash. */
+export interface ChipSignature {
+  /** Human-readable part name, shown to the user. */
+  part: string;
+  /** Start of internal flash as reported by the bootloader. */
+  flashStart: number;
+  /** Total internal flash the bootloader reports, in bytes. */
+  flashSize: number;
+}
+
+/** How to put the board in its ROM USB bootloader. Text may use `code` spans. */
+export interface FlashMode {
+  /** True when the steps are done in order; false when they are alternatives. */
+  ordered: boolean;
+  steps: string[];
+}
+
+export interface Variant {
+  id: string;
+  label: string;
+  /** Suffix of the release file name for this variant (used once release firmware is served, see #1). */
+  assetSuffix?: string;
+  flashMode: FlashMode;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  /** GitHub repository releases come from (`owner/name`). */
+  repo: string;
+  /** Tag prefix of firmware releases, e.g. `firmware-v`. */
+  tagPrefix: string;
+  chip: ChipSignature;
+  /** Address the application image is written to. */
+  flashAddress: number;
+  variants: Variant[];
+  /** Shown next to the Flash button. */
+  warnings?: string[];
+}
+
+// The boards come from src/projects.local.ts when it exists (not committed: see the README), otherwise from the
+// placeholder boards in src/projects.example.ts.
+const local = import.meta.glob<Project[]>("./projects.local.ts", { eager: true, import: "PROJECTS" });
+
+export const PROJECTS: Project[] = Object.values(local)[0] ?? EXAMPLE_PROJECTS;
+
+export const DEFAULT_FLASH_ADDRESS = 0x0800_0000;
+
+export function findProject(id: string, projects: Project[] = PROJECTS): Project | undefined {
+  return projects.find((p) => p.id === id);
+}
