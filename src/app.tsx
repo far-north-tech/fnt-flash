@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import type { ComponentChildren } from "preact";
+import { useEffect, useMemo, useState } from "preact/hooks";
 import { compatibility, matchProjects } from "./detect";
 import { DfuDevice, webUsbSupported, type FlashProgress, type LogFn } from "./dfu/device";
 import { describeLayout, formatAddress, formatBytes } from "./dfu/layout";
@@ -30,7 +31,6 @@ export function App() {
   const [mismatchAck, setMismatchAck] = useState(false);
   const [flash, setFlash] = useState<FlashState>({ kind: "idle" });
   const [log, setLog] = useState<LogLine[]>([]);
-  const fileInput = useRef<HTMLInputElement>(null);
 
   const project = findProject(projectId);
   const variant = project?.variants.find((v) => v.id === variantId) ?? project?.variants[0];
@@ -45,6 +45,7 @@ export function App() {
     setVariantId(project?.variants[0]?.id ?? "");
     setAddressText(formatAddress(project?.flashAddress ?? DEFAULT_FLASH_ADDRESS));
     setMismatchAck(false);
+    setFlash({ kind: "idle" });
   }, [projectId]);
 
   // Forget the device when it is unplugged (or resets into the new firmware).
@@ -70,15 +71,19 @@ export function App() {
   const compat = device ? compatibility(project, device.info.layout) : null;
   const detected = device ? matchProjects(device.info.layout) : [];
 
-  const blockers: string[] = [];
-  if (!projectId) blockers.push("Select a board (or Other STM32).");
-  if (!image) blockers.push("Choose a firmware file.");
-  if (!device) blockers.push("Connect the board.");
-  if (address === null) blockers.push("Enter a valid hex flash address.");
-  blockers.push(...(imageFindings?.errors ?? []), ...(fitFindings?.errors ?? []));
   // A custom target is the user's call; for a known project, flashing another chip needs a deliberate confirmation.
   const needsAck = !!compat && compat.kind !== "match" && !!project;
-  if (needsAck && !mismatchAck) blockers.push("Confirm flashing a board that doesn't match the selection.");
+
+  // Each step opens once the ones before it are complete. Step 4 stays open after flashing, when the board has
+  // reset into the new firmware and is gone.
+  const boardDone = !!projectId;
+  const firmwareDone = !!image && imageFindings?.errors.length === 0;
+  const connectDone = !!device && (!needsAck || mismatchAck);
+  const firmwareOpen = boardDone;
+  const connectOpen = firmwareOpen && firmwareDone;
+  const flashOpen = (connectOpen && connectDone) || flash.kind !== "idle";
+  const canFlash =
+    connectOpen && connectDone && address !== null && (fitFindings?.errors.length ?? 0) === 0 && !busy;
 
   async function onFile(e: Event) {
     const file = (e.currentTarget as HTMLInputElement).files?.[0];
@@ -158,10 +163,7 @@ export function App() {
     <main>
       <Header />
 
-      <section class="card">
-        <h2>
-          <span class="step">1</span> Board
-        </h2>
+      <Step n={1} title="Board" open={true} done={boardDone}>
         <div class="row">
           <label>
             Project
@@ -193,23 +195,14 @@ export function App() {
           )}
         </div>
         {variant && <FlashModeSteps mode={variant.flashMode} />}
-      </section>
+      </Step>
 
-      <section class="card">
-        <h2>
-          <span class="step">2</span> Firmware
-        </h2>
+      <Step n={2} title="Firmware" open={firmwareOpen} done={firmwareDone}>
         <p class="muted">
           Choose a <code>.bin</code> file (a release download or your own build). Firmware from releases is
           coming soon.
         </p>
-        <input
-          ref={fileInput}
-          type="file"
-          accept=".bin,application/octet-stream"
-          disabled={busy}
-          onChange={onFile}
-        />
+        <input type="file" accept=".bin,application/octet-stream" disabled={busy} onChange={onFile} />
         {image && (
           <dl class="facts">
             <dt>File</dt>
@@ -223,15 +216,12 @@ export function App() {
           </dl>
         )}
         <Findings errors={imageFindings?.errors} warnings={imageFindings?.warnings} />
-      </section>
+      </Step>
 
-      <section class="card">
-        <h2>
-          <span class="step">3</span> Connect
-        </h2>
+      <Step n={3} title="Connect" open={connectOpen} done={connectDone}>
         <p class="muted">
-          Put the board in its USB bootloader; it shows up as <strong>STM32 BOOTLOADER</strong>. Then connect
-          and pick it from the list.
+          With the board in flash mode, connect and pick it from the list. ST's bootloader shows up as{" "}
+          <strong>DFU in FS Mode</strong> or <strong>STM32 BOOTLOADER</strong>.
         </p>
         <button onClick={onConnect} disabled={connecting || busy}>
           {connecting ? "Connecting…" : device ? "Reconnect" : "Connect"}
@@ -283,12 +273,9 @@ export function App() {
             </details>
           </>
         )}
-      </section>
+      </Step>
 
-      <section class="card">
-        <h2>
-          <span class="step">4</span> Flash
-        </h2>
+      <Step n={4} title="Flash" open={flashOpen} done={flash.kind === "done"}>
         <details class="advanced">
           <summary>Advanced</summary>
           <label>
@@ -306,18 +293,10 @@ export function App() {
           warnings={[...(project?.warnings ?? []), ...(fitFindings?.warnings ?? [])]}
           errors={fitFindings?.errors}
         />
-        <button class="primary" onClick={onFlash} disabled={busy || blockers.length > 0}>
+        {address === null && <div class="notice error">Enter the flash address in hex, e.g. 0x08000000.</div>}
+        <button class="primary" onClick={onFlash} disabled={!canFlash}>
           {busy ? "Flashing…" : "Flash"}
         </button>
-        {!busy && blockers.length > 0 && (
-          <ul class="muted blockers">
-            {blockers
-              .filter((b) => !imageFindings?.errors.includes(b) && !fitFindings?.errors.includes(b))
-              .map((b) => (
-                <li>{b}</li>
-              ))}
-          </ul>
-        )}
         {flash.kind === "busy" && <Progress progress={flash.progress} />}
         {flash.kind === "done" && (
           <div class="notice ok">
@@ -326,7 +305,7 @@ export function App() {
           </div>
         )}
         {flash.kind === "failed" && <div class="notice error">Flashing failed: {flash.message}</div>}
-      </section>
+      </Step>
 
       <section class="card">
         <h2>Log</h2>
@@ -349,6 +328,26 @@ function Header() {
         <p class="muted">Flash Far North Technologies boards from your browser over USB.</p>
       </div>
     </header>
+  );
+}
+
+/** A numbered step. Until it opens it shows only its title; its contents stay mounted (hidden), so state such as
+ *  the chosen file survives an earlier step being changed. */
+function Step(props: {
+  n: number;
+  title: string;
+  open: boolean;
+  done: boolean;
+  children: ComponentChildren;
+}) {
+  const { n, title, open, done, children } = props;
+  return (
+    <section class={open ? "card" : "card locked"} aria-disabled={!open}>
+      <h2>
+        <span class={done && open ? "step done" : "step"}>{done && open ? "✓" : n}</span> {title}
+      </h2>
+      <div hidden={!open}>{children}</div>
+    </section>
   );
 }
 
