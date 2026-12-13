@@ -200,7 +200,7 @@ export function useSerialConsole(active: boolean): SerialConsole {
 
 export function ConsoleView({ console: c, hidden }: { console: SerialConsole; hidden: boolean }) {
   const [showAll, setShowAll] = useState(false);
-  const [timestamps, setTimestamps] = useState(false);
+  const [timestamps, setTimestamps] = useState(true);
   const output = useRef<HTMLPreElement>(null);
   const stick = useRef(true);
   const { status, text } = c;
