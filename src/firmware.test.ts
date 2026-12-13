@@ -25,6 +25,14 @@ describe("checkImage", () => {
     expect(checkImage("fw.ELF", good).errors).toHaveLength(1);
   });
 
+  it("refuses SBSFU update files by extension or magic", () => {
+    const sfb = new TextEncoder().encode("SFU1\x00\x01\x00\x01").buffer as ArrayBuffer;
+    expect(checkImage("siphon.sfb", sfb).errors).toHaveLength(1);
+    expect(checkImage("siphon.bin", sfb).errors).toHaveLength(1);
+    expect(checkImage("siphon.SFB", good).errors).toHaveLength(1);
+    expect(checkImage("siphon.sfb", sfb).warnings).toEqual([]);
+  });
+
   it("refuses empty files", () => {
     expect(checkImage("fw.bin", new ArrayBuffer(0)).errors).toContain("The file is empty.");
   });

@@ -29,7 +29,12 @@ export function checkImage(name: string, data: ArrayBuffer): Findings {
   const warnings: string[] = [];
   const ext = name.toLowerCase().split(".").pop();
 
-  if (ext === "hex" || ext === "elf") {
+  if (ext === "sfb" || isSbsfuUpdate(data)) {
+    errors.push(
+      "This is a secure-boot (SBSFU) update file, not a firmware image: the ROM bootloader cannot install it. " +
+        "Use the board's own update method, such as copying the file to its USB drive.",
+    );
+  } else if (ext === "hex" || ext === "elf") {
     errors.push(`.${ext} files are not supported yet: choose the .bin file of the same build.`);
   } else if (ext !== "bin") {
     warnings.push("The file does not end in .bin; it is written to flash byte for byte.");
@@ -38,6 +43,13 @@ export function checkImage(name: string, data: ArrayBuffer): Findings {
   if (errors.length === 0) warnings.push(...checkVectorTable(data));
 
   return { errors, warnings };
+}
+
+/** ST's SBSFU update files (.sfb) start with the magic "SFU1" (or "SFU2", "SFU3" for multi-image setups); the rest is
+ *  a signed header and the encrypted firmware, which only SBSFU on the board can install. */
+export function isSbsfuUpdate(data: ArrayBuffer): boolean {
+  if (data.byteLength < 4) return false;
+  return /^SFU[1-3]$/.test(String.fromCharCode(...new Uint8Array(data, 0, 4)));
 }
 
 /** STM32 SRAM windows an initial stack pointer can point into (end of stack, so the upper bound is inclusive):
