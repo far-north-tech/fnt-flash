@@ -214,6 +214,11 @@ button:disabled {
   margin-top: 4px;
 }
 
+.flash-mode p {
+  margin: 8px 0 0;
+  font-size: 0.9rem;
+}
+
 .facts {
   display: grid;
   grid-template-columns: max-content 1fr;

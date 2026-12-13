@@ -34,6 +34,7 @@ export const EXAMPLE_PROJECTS: Project[] = [
         flashMode: {
           ordered: true,
           steps: ["Hold BOOT, plug the USB cable into this computer, release BOOT."],
+          notes: ["Example note: shown under the steps, e.g. what to do if the board doesn't show up."],
         },
       },
     ],
