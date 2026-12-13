@@ -155,6 +155,7 @@ export function App() {
             page must also be served over HTTPS or from <code>localhost</code>.
           </p>
         </section>
+        <Footer />
       </main>
     );
   }
@@ -315,6 +316,8 @@ export function App() {
             : log.map((l) => <div class={l.level}>{`[${l.time}] ${l.message}`}</div>)}
         </pre>
       </section>
+
+      <Footer />
     </main>
   );
 }
@@ -328,6 +331,15 @@ function Header() {
         <p class="muted">Flash Far North Technologies boards from your browser over USB.</p>
       </div>
     </header>
+  );
+}
+
+/** The build the page comes from, for bug reports. */
+function Footer() {
+  return (
+    <footer class="muted">
+      v{__APP_VERSION__} · {__GIT_COMMIT__}
+    </footer>
   );
 }
 

@@ -1,0 +1,31 @@
+# Changelog
+
+All notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and versions follow [Semantic Versioning](https://semver.org/). Until 1.0.0 the site is in development.
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-13
+
+First version: flashes a local `.bin` file to an STM32 board through its ROM USB DFU bootloader, from the browser.
+
+### Added
+
+- Flasher page in four steps, each opening once the previous one is done: pick the board and variant, choose a
+  `.bin` file, connect to the bootloader, flash. A progress bar and a log show what happens.
+- Flash-mode steps for each configured board and variant.
+- Chip detection: the flash layout the bootloader reports is matched to the configured boards. Connecting a chip
+  that belongs to another board, or to none, needs an explicit confirmation before flashing. **Other STM32
+  (custom)** flashes any chip with the ROM DFU bootloader.
+- File checks before flashing: extension (`.hex` and `.elf` are refused), vector table, fit in writable flash, and
+  the SHA-256 of the file.
+- Board configuration in `src/projects.local.ts` (not committed), with placeholder boards in
+  `src/projects.example.ts`.
+- DfuSe adapter over the `dfu` package (Flipper's webdfu), so the library can be swapped.
+- udev rule for the ST DFU bootloader on Linux.
+- Docker setup for the dev server and a production preview, and CI for formatting, tests and the build.
+- Version and commit in the page footer.
+- MIT license.
+
+[Unreleased]: https://github.com/far-north-tech/fnt-flash/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/far-north-tech/fnt-flash/releases/tag/v0.1.0

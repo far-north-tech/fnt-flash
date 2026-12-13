@@ -13,6 +13,9 @@ EXPOSE 5173
 CMD ["npm", "run", "dev"]
 
 FROM deps AS build
+# The image has no .git, so the commit shown in the page footer comes from here (see compose.yaml).
+ARG GIT_COMMIT
+ENV GIT_COMMIT=${GIT_COMMIT}
 COPY . .
 RUN npm run build
 

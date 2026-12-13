@@ -17,6 +17,9 @@ services:
     build:
       context: .
       target: prod
+      # Commit for the page footer: GIT_COMMIT=$(git rev-parse HEAD) docker compose --profile preview up preview
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-}
     ports:
       - "127.0.0.1:8080:80"
     profiles: ["preview"]

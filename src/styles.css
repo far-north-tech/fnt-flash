@@ -124,6 +124,12 @@ header p {
   color: var(--muted);
 }
 
+footer {
+  margin-top: 24px;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
 .row {
   display: flex;
   flex-wrap: wrap;
