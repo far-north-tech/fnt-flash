@@ -12,7 +12,7 @@ and versions follow [Semantic Versioning](https://semver.org/). Until 1.0.0 the 
 - **Console** view, next to the Flash view (tabs, `#console` in the URL): connects to a running board's serial console
   over Web Serial and shows its output. It reconnects on its own to a port picked before, also after the board
   resets; **Disconnect** stops that until the next connect. Timestamps (on by default), **Clear** and **Save log**.
-  The view uses a wider page than the Flash view, so fewer log lines wrap.
+  The console card is wider than the rest of the page, so fewer log lines wrap.
   **Show all serial ports** lists ports beyond the configured consoles.
 - Optional step 5 after flashing, **Watch the console**: opens the Console view and connects once the new firmware
   has started.
