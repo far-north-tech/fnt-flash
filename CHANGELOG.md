@@ -5,6 +5,13 @@ and versions follow [Semantic Versioning](https://semver.org/). Until 1.0.0 the 
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-13
+
+### Added
+
+- CI publishes a GitHub release for each version merged into `main`, with its `CHANGELOG.md` section as the notes
+  (`.github/scripts/changelog-section.sh`).
+
 ## [0.1.2] - 2026-12-13
 
 ### Changed
@@ -42,7 +49,8 @@ First version: flashes a local `.bin` file to an STM32 board through its ROM USB
 - Version and commit in the page footer.
 - MIT license.
 
-[Unreleased]: https://github.com/far-north-tech/fnt-flash/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/far-north-tech/fnt-flash/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/far-north-tech/fnt-flash/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/far-north-tech/fnt-flash/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/far-north-tech/fnt-flash/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/far-north-tech/fnt-flash/releases/tag/v0.1.0
