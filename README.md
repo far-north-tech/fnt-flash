@@ -82,3 +82,7 @@ npm run format       # Prettier
 Known limits of the MVP: `.bin` files only (no `.hex`/`.elf`). The written data isn't read back to verify it,
 because the library starts the firmware straight after writing. Detection only tells chips apart, so it can't
 tell apart two boards or variants built on the same part.
+
+## License
+
+[MIT](LICENSE)
