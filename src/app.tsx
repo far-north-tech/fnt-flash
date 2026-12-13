@@ -369,6 +369,9 @@ function FlashModeSteps({ mode }: { mode: FlashMode }) {
     <div class="flash-mode">
       <h3>Put it in flash mode</h3>
       {mode.ordered ? <ol>{items}</ol> : <ul>{items}</ul>}
+      {mode.notes?.map((note) => (
+        <p class="muted">{withCode(note)}</p>
+      ))}
     </div>
   );
 }

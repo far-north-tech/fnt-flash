@@ -17,6 +17,8 @@ export interface FlashMode {
   /** True when the steps are done in order; false when they are alternatives. */
   ordered: boolean;
   steps: string[];
+  /** Shown under the steps: what to do when the board doesn't show up, and similar. */
+  notes?: string[];
 }
 
 export interface Variant {
