@@ -51,6 +51,11 @@ main {
   padding: 24px 16px 48px;
 }
 
+/* The Console view: room for long log lines. */
+main.wide {
+  max-width: 1400px;
+}
+
 header {
   display: flex;
   align-items: center;
