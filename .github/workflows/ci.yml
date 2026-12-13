@@ -1,5 +1,5 @@
 # Checks formatting, types and tests, and builds the site, on pull requests and on pushes to main. Pull requests must
-# also bump the version (.github/scripts/check-version-bump.sh); each new version on main is tagged.
+# also bump the version (.github/scripts/check-version-bump.sh); each new version on main is tagged and released.
 name: CI
 
 on:
@@ -43,18 +43,23 @@ jobs:
           node-version: 24
       - run: .github/scripts/check-version-bump.sh "origin/$GITHUB_BASE_REF"
 
-  # Tags each version that lands on main (v<package.json version>), once its checks pass, for the CHANGELOG.md links.
-  tag:
-    name: Tag the version
+  # Tags each version that lands on main (v<package.json version>), once its checks pass, and publishes its GitHub
+  # release with the version's CHANGELOG.md section as the notes. Either step is skipped when it already exists.
+  release:
+    name: Tag and release the version
     if: github.event_name == 'push'
     needs: check
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
-      - run: |
+      - name: Tag
+        run: |
           tag="v$(node -p "require('./package.json').version")"
+          echo "TAG=$tag" >> "$GITHUB_ENV"
           if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
             echo "$tag already exists"
             exit 0
@@ -63,3 +68,11 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -a "$tag" -m "$tag"
           git push origin "$tag"
+      - name: Release
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "Release $TAG already exists"
+            exit 0
+          fi
+          .github/scripts/changelog-section.sh "${TAG#v}" > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
