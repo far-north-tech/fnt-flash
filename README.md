@@ -60,6 +60,12 @@ npm run build        # type check + production build into dist/
 npm run format       # Prettier
 ```
 
+Every pull request bumps the version (shown in the page footer) and adds its `CHANGELOG.md` section; CI checks both:
+
+```sh
+npm version --no-git-tag-version patch   # or minor / major: updates package.json and package-lock.json
+```
+
 ### Layout
 
 | Path                | What                                                                                   |
