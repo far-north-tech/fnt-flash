@@ -190,7 +190,7 @@ export function App() {
   }
 
   return (
-    <main class={view === "console" ? "wide" : undefined}>
+    <main>
       <Header />
       <nav class="tabs" role="tablist">
         <button role="tab" aria-selected={view === "flash"} onClick={() => showView("flash")}>
