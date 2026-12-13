@@ -21,12 +21,22 @@ export interface FlashMode {
   notes?: string[];
 }
 
+/** The running firmware's serial console, for the Console view. */
+export interface ConsoleConfig {
+  /** USB IDs of the console port; one is enough. A product ID left out matches any product of the vendor. */
+  filters: { usbVendorId: number; usbProductId?: number }[];
+  /** Default 115200. USB consoles (CDC) ignore it; a UART behind a USB adapter needs the right one. */
+  baudRate?: number;
+}
+
 export interface Variant {
   id: string;
   label: string;
   /** Suffix of the release file name for this variant (used once release firmware is served, see #1). */
   assetSuffix?: string;
   flashMode: FlashMode;
+  /** The firmware's serial console, when it has one over USB. */
+  console?: ConsoleConfig;
 }
 
 export interface Project {

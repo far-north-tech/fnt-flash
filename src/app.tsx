@@ -1,10 +1,12 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
+import { ConsoleView, useSerialConsole } from "./console";
 import { compatibility, matchProjects } from "./detect";
 import { DfuDevice, webUsbSupported, type FlashProgress, type LogFn } from "./dfu/device";
 import { describeLayout, formatAddress, formatBytes } from "./dfu/layout";
 import { checkFit, checkImage, loadFirmwareFile, parseAddress, type FirmwareImage } from "./firmware";
 import { DEFAULT_FLASH_ADDRESS, PROJECTS, findProject, type FlashMode } from "./projects";
+import { consoleFilters } from "./serial/filters";
 
 const CUSTOM = "custom";
 
@@ -15,6 +17,13 @@ type FlashState =
   | { kind: "done"; startConfirmed: boolean }
   | { kind: "failed"; message: string };
 
+type View = "flash" | "console";
+
+/** The view in the URL (`#console`), so it can be linked and survives a reload. */
+function viewFromHash(): View {
+  return location.hash === "#console" ? "console" : "flash";
+}
+
 const PHASE_LABEL: Record<FlashProgress["phase"], string> = {
   erase: "Erasing",
   write: "Writing",
@@ -22,6 +31,8 @@ const PHASE_LABEL: Record<FlashProgress["phase"], string> = {
 };
 
 export function App() {
+  const [view, setView] = useState<View>(viewFromHash);
+  const serial = useSerialConsole(view === "console");
   const [projectId, setProjectId] = useState("");
   const [variantId, setVariantId] = useState("");
   const [image, setImage] = useState<FirmwareImage | null>(null);
@@ -39,6 +50,24 @@ export function App() {
   const addLog = (level: LogLine["level"], message: string) =>
     setLog((l) => [...l, { level, message, time: new Date().toLocaleTimeString() }]);
   const libLog: LogFn = (level, message) => addLog(level, message);
+
+  useEffect(() => {
+    const onHash = () => setView(viewFromHash());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  function showView(next: View) {
+    if (next === view) return;
+    history.pushState(null, "", next === "console" ? "#console" : location.pathname + location.search);
+    setView(next);
+  }
+
+  /** After flashing: watch the new firmware's console in the Console view. */
+  function onWatchConsole() {
+    showView("console");
+    void serial.watch(variant?.console?.filters ?? consoleFilters(PROJECTS));
+  }
 
   // Follow the project's flash address and first variant when the project changes.
   useEffect(() => {
@@ -163,159 +192,186 @@ export function App() {
   return (
     <main>
       <Header />
+      <nav class="tabs" role="tablist">
+        <button role="tab" aria-selected={view === "flash"} onClick={() => showView("flash")}>
+          Flash
+        </button>
+        <button role="tab" aria-selected={view === "console"} onClick={() => showView("console")}>
+          Console
+          {serial.status.kind === "connected" && <span class="dot" title="Connected" />}
+        </button>
+      </nav>
 
-      <Step n={1} title="Board" open={true} done={boardDone}>
-        <div class="row">
-          <label>
-            Project
-            <select
-              value={projectId}
-              disabled={busy}
-              onChange={(e) => setProjectId((e.currentTarget as HTMLSelectElement).value)}
-            >
-              <option value="">Select a board…</option>
-              {PROJECTS.map((p) => (
-                <option value={p.id}>{p.name}</option>
-              ))}
-              <option value={CUSTOM}>Other STM32 (custom)</option>
-            </select>
-          </label>
-          {project && project.variants.length > 1 && (
+      <ConsoleView console={serial} hidden={view !== "console"} />
+
+      <div hidden={view !== "flash"}>
+        <Step n={1} title="Board" open={true} done={boardDone}>
+          <div class="row">
             <label>
-              Variant
+              Project
               <select
-                value={variantId}
+                value={projectId}
                 disabled={busy}
-                onChange={(e) => setVariantId((e.currentTarget as HTMLSelectElement).value)}
+                onChange={(e) => setProjectId((e.currentTarget as HTMLSelectElement).value)}
               >
-                {project.variants.map((v) => (
-                  <option value={v.id}>{v.label}</option>
+                <option value="">Select a board…</option>
+                {PROJECTS.map((p) => (
+                  <option value={p.id}>{p.name}</option>
                 ))}
+                <option value={CUSTOM}>Other STM32 (custom)</option>
               </select>
             </label>
-          )}
-        </div>
-        {variant && <FlashModeSteps mode={variant.flashMode} />}
-      </Step>
-
-      <Step n={2} title="Firmware" open={firmwareOpen} done={firmwareDone}>
-        <p class="muted">
-          Choose a <code>.bin</code> file (a release download or your own build). Firmware from releases is
-          coming soon.
-        </p>
-        <input type="file" accept=".bin,application/octet-stream" disabled={busy} onChange={onFile} />
-        {image && (
-          <dl class="facts">
-            <dt>File</dt>
-            <dd>{image.name}</dd>
-            <dt>Size</dt>
-            <dd>{formatBytes(image.data.byteLength)}</dd>
-            <dt>SHA-256</dt>
-            <dd>
-              <code class="hash">{image.sha256}</code>
-            </dd>
-          </dl>
-        )}
-        <Findings errors={imageFindings?.errors} warnings={imageFindings?.warnings} />
-      </Step>
-
-      <Step n={3} title="Connect" open={connectOpen} done={connectDone}>
-        <p class="muted">
-          With the board in flash mode, connect and pick it from the list. ST's bootloader shows up as{" "}
-          <strong>DFU in FS Mode</strong> or <strong>STM32 BOOTLOADER</strong>.
-        </p>
-        <button onClick={onConnect} disabled={connecting || busy}>
-          {connecting ? "Connecting…" : device ? "Reconnect" : "Connect"}
-        </button>
-        {device && (
-          <>
-            <dl class="facts">
-              <dt>Device</dt>
-              <dd>
-                {device.info.product || "DFU device"}
-                {device.info.serial && <span class="muted"> · {device.info.serial}</span>}
-              </dd>
-              <dt>Flash</dt>
-              <dd>{describeLayout(device.info.layout)}</dd>
-              <dt>Detected</dt>
-              <dd>
-                {detected.length ? detected.map((p) => p.name).join(", ") : "No known board uses this chip"}
-              </dd>
-            </dl>
-            {compat?.kind === "mismatch" && (
-              <div class="notice warning">
-                This looks like a <strong>{compat.detected.map((p) => p.name).join(" or ")}</strong>
-                {project ? `, not a ${project.name}` : ""}.{" "}
-                {compat.detected.map((p) => (
-                  <button class="link" onClick={() => setProjectId(p.id)} disabled={busy}>
-                    Switch to {p.name}
-                  </button>
-                ))}
-              </div>
-            )}
-            {compat?.kind === "unknown" && project && (
-              <div class="notice warning">The connected board does not look like a {project.name}.</div>
-            )}
-            {needsAck && (
-              <label class="check">
-                <input
-                  type="checkbox"
-                  checked={mismatchAck}
+            {project && project.variants.length > 1 && (
+              <label>
+                Variant
+                <select
+                  value={variantId}
                   disabled={busy}
-                  onChange={(e) => setMismatchAck((e.currentTarget as HTMLInputElement).checked)}
-                />
-                I know what I'm doing: flash this device anyway
+                  onChange={(e) => setVariantId((e.currentTarget as HTMLSelectElement).value)}
+                >
+                  {project.variants.map((v) => (
+                    <option value={v.id}>{v.label}</option>
+                  ))}
+                </select>
               </label>
             )}
-            <details class="raw">
-              <summary>Bootloader details</summary>
-              <code>{device.info.layout.descriptor}</code>
-              <div>Transfer size: {device.info.transferSize} bytes</div>
-            </details>
-          </>
-        )}
-      </Step>
-
-      <Step n={4} title="Flash" open={flashOpen} done={flash.kind === "done"}>
-        <details class="advanced">
-          <summary>Advanced</summary>
-          <label>
-            Flash address
-            <input
-              type="text"
-              value={addressText}
-              disabled={busy}
-              spellcheck={false}
-              onInput={(e) => setAddressText((e.currentTarget as HTMLInputElement).value)}
-            />
-          </label>
-        </details>
-        <Findings
-          warnings={[...(project?.warnings ?? []), ...(fitFindings?.warnings ?? [])]}
-          errors={fitFindings?.errors}
-        />
-        {address === null && <div class="notice error">Enter the flash address in hex, e.g. 0x08000000.</div>}
-        <button class="primary" onClick={onFlash} disabled={!canFlash}>
-          {busy ? "Flashing…" : "Flash"}
-        </button>
-        {flash.kind === "busy" && <Progress progress={flash.progress} />}
-        {flash.kind === "done" && (
-          <div class="notice ok">
-            Done. The board is running the new firmware; to flash again, put it back in the bootloader and
-            reconnect.
           </div>
-        )}
-        {flash.kind === "failed" && <div class="notice error">Flashing failed: {flash.message}</div>}
-      </Step>
+          {variant && <FlashModeSteps mode={variant.flashMode} />}
+        </Step>
 
-      <section class="card">
-        <h2>Log</h2>
-        <pre class="log">
-          {log.length === 0
-            ? "Nothing yet."
-            : log.map((l) => <div class={l.level}>{`[${l.time}] ${l.message}`}</div>)}
-        </pre>
-      </section>
+        <Step n={2} title="Firmware" open={firmwareOpen} done={firmwareDone}>
+          <p class="muted">
+            Choose a <code>.bin</code> file (a release download or your own build). Firmware from releases is
+            coming soon.
+          </p>
+          <input type="file" accept=".bin,application/octet-stream" disabled={busy} onChange={onFile} />
+          {image && (
+            <dl class="facts">
+              <dt>File</dt>
+              <dd>{image.name}</dd>
+              <dt>Size</dt>
+              <dd>{formatBytes(image.data.byteLength)}</dd>
+              <dt>SHA-256</dt>
+              <dd>
+                <code class="hash">{image.sha256}</code>
+              </dd>
+            </dl>
+          )}
+          <Findings errors={imageFindings?.errors} warnings={imageFindings?.warnings} />
+        </Step>
+
+        <Step n={3} title="Connect" open={connectOpen} done={connectDone}>
+          <p class="muted">
+            With the board in flash mode, connect and pick it from the list. ST's bootloader shows up as{" "}
+            <strong>DFU in FS Mode</strong> or <strong>STM32 BOOTLOADER</strong>.
+          </p>
+          <button onClick={onConnect} disabled={connecting || busy}>
+            {connecting ? "Connecting…" : device ? "Reconnect" : "Connect"}
+          </button>
+          {device && (
+            <>
+              <dl class="facts">
+                <dt>Device</dt>
+                <dd>
+                  {device.info.product || "DFU device"}
+                  {device.info.serial && <span class="muted"> · {device.info.serial}</span>}
+                </dd>
+                <dt>Flash</dt>
+                <dd>{describeLayout(device.info.layout)}</dd>
+                <dt>Detected</dt>
+                <dd>
+                  {detected.length ? detected.map((p) => p.name).join(", ") : "No known board uses this chip"}
+                </dd>
+              </dl>
+              {compat?.kind === "mismatch" && (
+                <div class="notice warning">
+                  This looks like a <strong>{compat.detected.map((p) => p.name).join(" or ")}</strong>
+                  {project ? `, not a ${project.name}` : ""}.{" "}
+                  {compat.detected.map((p) => (
+                    <button class="link" onClick={() => setProjectId(p.id)} disabled={busy}>
+                      Switch to {p.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {compat?.kind === "unknown" && project && (
+                <div class="notice warning">The connected board does not look like a {project.name}.</div>
+              )}
+              {needsAck && (
+                <label class="check">
+                  <input
+                    type="checkbox"
+                    checked={mismatchAck}
+                    disabled={busy}
+                    onChange={(e) => setMismatchAck((e.currentTarget as HTMLInputElement).checked)}
+                  />
+                  I know what I'm doing: flash this device anyway
+                </label>
+              )}
+              <details class="raw">
+                <summary>Bootloader details</summary>
+                <code>{device.info.layout.descriptor}</code>
+                <div>Transfer size: {device.info.transferSize} bytes</div>
+              </details>
+            </>
+          )}
+        </Step>
+
+        <Step n={4} title="Flash" open={flashOpen} done={flash.kind === "done"}>
+          <details class="advanced">
+            <summary>Advanced</summary>
+            <label>
+              Flash address
+              <input
+                type="text"
+                value={addressText}
+                disabled={busy}
+                spellcheck={false}
+                onInput={(e) => setAddressText((e.currentTarget as HTMLInputElement).value)}
+              />
+            </label>
+          </details>
+          <Findings
+            warnings={[...(project?.warnings ?? []), ...(fitFindings?.warnings ?? [])]}
+            errors={fitFindings?.errors}
+          />
+          {address === null && (
+            <div class="notice error">Enter the flash address in hex, e.g. 0x08000000.</div>
+          )}
+          <button class="primary" onClick={onFlash} disabled={!canFlash}>
+            {busy ? "Flashing…" : "Flash"}
+          </button>
+          {flash.kind === "busy" && <Progress progress={flash.progress} />}
+          {flash.kind === "done" && (
+            <div class="notice ok">
+              Done. The board is running the new firmware; to flash again, put it back in the bootloader and
+              reconnect.
+            </div>
+          )}
+          {flash.kind === "failed" && <div class="notice error">Flashing failed: {flash.message}</div>}
+        </Step>
+
+        <Step n={5} title="Watch the console (optional)" open={flash.kind === "done"} done={false}>
+          <p class="muted">
+            See the new firmware start: opens the Console view and connects to the board's serial console once
+            it has restarted. The first time, pick the board's port from the list
+            {variant?.console
+              ? ""
+              : " (this board has no console configured, so every serial port is listed)"}
+            .
+          </p>
+          <button onClick={onWatchConsole}>Watch the console</button>
+        </Step>
+
+        <section class="card">
+          <h2>Log</h2>
+          <pre class="log">
+            {log.length === 0
+              ? "Nothing yet."
+              : log.map((l) => <div class={l.level}>{`[${l.time}] ${l.message}`}</div>)}
+          </pre>
+        </section>
+      </div>
 
       <Footer />
     </main>

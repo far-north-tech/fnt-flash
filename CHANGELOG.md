@@ -5,12 +5,24 @@ and versions follow [Semantic Versioning](https://semver.org/). Until 1.0.0 the 
 
 ## [Unreleased]
 
-## [0.1.4] - 2026-12-13
+## [0.2.0] - 2026-12-13
 
 ### Added
 
+- **Console** view, next to the Flash view (tabs, `#console` in the URL): connects to a running board's serial console
+  over Web Serial and shows its output. It reconnects on its own to a port picked before, also after the board
+  resets; **Disconnect** stops that until the next connect. Optional timestamps, **Clear** and **Save log**.
+  **Show all serial ports** lists ports beyond the configured consoles.
+- Optional step 5 after flashing, **Watch the console**: opens the Console view and connects once the new firmware
+  has started.
+- Console configuration per variant (`console`: USB IDs, optional baud rate).
 - Flash-mode notes: a variant's `flashMode.notes` are shown under its steps, for hints such as what to do when the
   board doesn't show up as the bootloader (e.g. a board running a secure bootloader).
+
+### Changed
+
+- The Linux udev rule also gives access to ST's default USB serial console (`0483:5740`) and keeps ModemManager
+  away from it.
 
 ## [0.1.3] - 2026-12-13
 
@@ -56,8 +68,8 @@ First version: flashes a local `.bin` file to an STM32 board through its ROM USB
 - Version and commit in the page footer.
 - MIT license.
 
-[Unreleased]: https://github.com/far-north-tech/fnt-flash/compare/v0.1.4...HEAD
-[0.1.4]: https://github.com/far-north-tech/fnt-flash/compare/v0.1.3...v0.1.4
+[Unreleased]: https://github.com/far-north-tech/fnt-flash/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/far-north-tech/fnt-flash/compare/v0.1.3...v0.2.0
 [0.1.3]: https://github.com/far-north-tech/fnt-flash/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/far-north-tech/fnt-flash/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/far-north-tech/fnt-flash/compare/v0.1.0...v0.1.1

@@ -26,11 +26,18 @@ page shows the configured boards to anyone who opens it.
    **Connect**: the site reads the bootloader's flash layout, says which board that chip belongs to, and warns if it
    doesn't match your selection.
 4. Click **Flash**: it erases the sectors the file covers, writes it, and starts the new firmware.
+5. Optionally, click **Watch the console** to see the new firmware start in the **Console** view.
+
+The **Console** view (`#console`) shows a running board's serial console at any time, for boards whose
+configuration gives a console (USB IDs, `console` in a variant). Pick the port once; after that the page reconnects
+to it on its own, also when the board resets. **Show all serial ports** lists ports of unconfigured boards and USB
+serial adapters. Lines can be timestamped and saved as a text file.
 
 Browser: Chrome, Edge or another Chromium-based browser (Firefox and Safari have no WebUSB). The page must be served
 over HTTPS or from `localhost`.
 
-**Linux:** your user needs access to the bootloader's USB device. Install the udev rule once:
+**Linux:** your user needs access to the bootloader's USB device, and to the board's serial console for the
+Console view. Install the udev rule once (it also stops ModemManager probing the console):
 
 ```sh
 sudo cp udev/50-stm32-dfu.rules /etc/udev/rules.d/
@@ -75,7 +82,9 @@ npm version --no-git-tag-version patch   # or minor / major: updates package.jso
 | `src/dfu/layout.ts` | Parses the bootloader's DfuSe memory descriptor (`@Internal Flash /0x08000000/64*2Kg`) |
 | `src/detect.ts`     | Matches the connected chip's flash layout to a project                                 |
 | `src/firmware.ts`   | File loading, SHA-256, checks (extension, vector table, fit in flash)                  |
-| `src/app.tsx`       | The page                                                                               |
+| `src/serial/`       | Web Serial adapter (`port.ts`), console line buffer, console port filters              |
+| `src/console.tsx`   | The Console view and its connection (auto-connect, reconnect after a reset)            |
+| `src/app.tsx`       | The page: Flash and Console views                                                      |
 
 ## Roadmap
 

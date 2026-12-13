@@ -313,3 +313,90 @@ details.advanced label {
 .log .error {
   color: var(--err);
 }
+
+/* Author styles (e.g. .card) would otherwise override the hidden attribute. */
+[hidden] {
+  display: none !important;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tabs button {
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  padding: 8px 14px;
+  margin-bottom: -1px;
+}
+
+.tabs button[aria-selected="true"] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+
+.tabs .dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--ok);
+  vertical-align: middle;
+}
+
+.console-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-bottom: 10px;
+}
+
+.console-bar button {
+  padding: 5px 12px;
+  font-size: 0.9rem;
+}
+
+.console-bar button.primary {
+  margin-top: 0;
+}
+
+.console-bar .check {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.console-bar .spacer {
+  flex: 1;
+}
+
+.console-status {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.console-status.connected {
+  color: var(--ok);
+}
+
+.log.console-output {
+  height: 60vh;
+  max-height: none;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.log .system {
+  color: var(--muted);
+  font-style: italic;
+}
