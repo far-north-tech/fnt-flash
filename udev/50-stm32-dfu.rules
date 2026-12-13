@@ -1,3 +1,8 @@
-# Lets the logged-in user open the STM32 ROM DFU bootloader ("STM32 BOOTLOADER", 0483:df11) from the browser.
+# Lets the logged-in user open, from the browser:
+# - the STM32 ROM DFU bootloader ("STM32 BOOTLOADER", 0483:df11), over WebUSB, to flash;
+# - ST's default USB serial console (0483:5740, e.g. "Siphon console"), over Web Serial, for the Console view.
+#   ModemManager is told to leave it alone: it would otherwise probe the new port with AT commands.
 # Install: sudo cp udev/50-stm32-dfu.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger
 SUBSYSTEM=="usb", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="df11", TAG+="uaccess"
+ATTRS{idVendor}=="0483", ATTRS{idProduct}=="5740", ENV{ID_MM_DEVICE_IGNORE}="1"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="5740", TAG+="uaccess"

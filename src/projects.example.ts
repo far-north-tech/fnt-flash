@@ -36,6 +36,8 @@ export const EXAMPLE_PROJECTS: Project[] = [
           steps: ["Hold BOOT, plug the USB cable into this computer, release BOOT."],
           notes: ["Example note: shown under the steps, e.g. what to do if the board doesn't show up."],
         },
+        // ST's default USB serial (CDC) IDs, as STM32CubeMX generates them.
+        console: { filters: [{ usbVendorId: 0x0483, usbProductId: 0x5740 }] },
       },
     ],
     warnings: ["Example warning: shown next to the Flash button."],
