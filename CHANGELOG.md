@@ -11,6 +11,7 @@ and versions follow [Semantic Versioning](https://semver.org/). Until 1.0.0 the 
 
 - CI check on pull requests: the version in `package.json` (shown in the page footer) must be higher than on the
   base branch, `package-lock.json` must match it, and `CHANGELOG.md` must have its section.
+- CI tags each version merged into `main` (`v<version>`), for the changelog's comparison links.
 
 ## [0.1.0] - 2026-12-13
 

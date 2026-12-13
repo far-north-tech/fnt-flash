@@ -1,5 +1,5 @@
 # Checks formatting, types and tests, and builds the site, on pull requests and on pushes to main. Pull requests must
-# also bump the version (.github/scripts/check-version-bump.sh).
+# also bump the version (.github/scripts/check-version-bump.sh); each new version on main is tagged.
 name: CI
 
 on:
@@ -42,3 +42,24 @@ jobs:
         with:
           node-version: 24
       - run: .github/scripts/check-version-bump.sh "origin/$GITHUB_BASE_REF"
+
+  # Tags each version that lands on main (v<package.json version>), once its checks pass, for the CHANGELOG.md links.
+  tag:
+    name: Tag the version
+    if: github.event_name == 'push'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          tag="v$(node -p "require('./package.json').version")"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
+            echo "$tag already exists"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$tag" -m "$tag"
+          git push origin "$tag"
