@@ -5,8 +5,18 @@ import { compatibility, matchProjects } from "./detect";
 import { DfuDevice, webUsbSupported, type FlashProgress, type LogFn } from "./dfu/device";
 import { describeLayout, formatAddress, formatBytes } from "./dfu/layout";
 import { checkFit, checkImage, loadFirmwareFile, parseAddress, type FirmwareImage } from "./firmware";
+import {
+  canEnterBootloader,
+  canUpdate,
+  checkUpdateImage,
+  describeLinkError,
+  matchBoard,
+  type BoardIdentity,
+  type BoardLink,
+} from "./link/board";
 import { DEFAULT_FLASH_ADDRESS, PROJECTS, findProject, type FlashMode } from "./projects";
 import { consoleFilters } from "./serial/filters";
+import { webSerialSupported } from "./serial/port";
 
 const CUSTOM = "custom";
 
@@ -14,7 +24,16 @@ type LogLine = { level: "info" | "warning" | "error"; message: string; time: str
 type FlashState =
   | { kind: "idle" }
   | { kind: "busy"; progress: FlashProgress }
-  | { kind: "done"; startConfirmed: boolean }
+  | { kind: "done"; startConfirmed: boolean; installed?: { version: string; changed: boolean } }
+  /** An update sent over fnt-link: the board is restarting to install it, from version `from`. */
+  | { kind: "installing"; from: string }
+  | { kind: "failed"; message: string };
+
+/** Asking the running firmware what it is (fnt-link IDENTIFY), and sending it into its ROM bootloader. */
+type Detection =
+  | { kind: "idle" }
+  | { kind: "busy" }
+  | { kind: "found"; identity: BoardIdentity; link: BoardLink; bootloader: "idle" | "busy" | "requested" }
   | { kind: "failed"; message: string };
 
 type View = "flash" | "console";
@@ -41,11 +60,12 @@ export function App() {
   const [connecting, setConnecting] = useState(false);
   const [mismatchAck, setMismatchAck] = useState(false);
   const [flash, setFlash] = useState<FlashState>({ kind: "idle" });
+  const [detection, setDetection] = useState<Detection>({ kind: "idle" });
   const [log, setLog] = useState<LogLine[]>([]);
 
   const project = findProject(projectId);
   const variant = project?.variants.find((v) => v.id === variantId) ?? project?.variants[0];
-  const busy = flash.kind === "busy";
+  const busy = flash.kind === "busy" || flash.kind === "installing";
 
   const addLog = (level: LogLine["level"], message: string) =>
     setLog((l) => [...l, { level, message, time: new Date().toLocaleTimeString() }]);
@@ -69,13 +89,94 @@ export function App() {
     void serial.watch(variant?.console?.filters ?? consoleFilters(PROJECTS));
   }
 
-  // Follow the project's flash address and first variant when the project changes.
-  useEffect(() => {
-    setVariantId(project?.variants[0]?.id ?? "");
-    setAddressText(formatAddress(project?.flashAddress ?? DEFAULT_FLASH_ADDRESS));
+  /** Selects a project, and its first variant unless another is given; follows its flash address. */
+  function selectProject(id: string, nextVariantId?: string) {
+    const next = findProject(id);
+    setProjectId(id);
+    setVariantId(nextVariantId ?? next?.variants[0]?.id ?? "");
+    if (id === projectId) return;
+    setAddressText(formatAddress(next?.flashAddress ?? DEFAULT_FLASH_ADDRESS));
     setMismatchAck(false);
     setFlash({ kind: "idle" });
-  }, [projectId]);
+  }
+
+  /** Opens the board's console port (the picker, the first time) and asks its firmware what it is. */
+  async function onDetect() {
+    setDetection({ kind: "busy" });
+    if (!serial.link()) {
+      const filters = consoleFilters(PROJECTS);
+      await serial.connect(filters.length ? filters : undefined);
+    }
+    if (!serial.link()) {
+      setDetection({ kind: "idle" });
+      addLog("info", "No serial port selected.");
+      return;
+    }
+    await identifyOpenPort();
+  }
+
+  /** Asks the firmware on the open console port what it is, and selects that board. */
+  async function identifyOpenPort() {
+    const link = serial.link();
+    if (!link) return;
+    setDetection({ kind: "busy" });
+    try {
+      const identity = matchBoard(await link.identify(), PROJECTS);
+      setDetection({ kind: "found", identity, link, bootloader: "idle" });
+      const { info, project: found, variant: foundVariant } = identity;
+      addLog(
+        "info",
+        `The firmware says: ${info.project}${info.variant ? ` (${info.variant})` : ""} ${info.version}.`,
+      );
+      if (found) selectProject(found.id, foundVariant?.id);
+      // Back from installing an update: did the bootloader install it?
+      setFlash((f) => {
+        if (f.kind !== "installing") return f;
+        const changed = info.version !== f.from;
+        addLog(
+          changed ? "info" : "error",
+          changed
+            ? `Updated: the board is running ${info.version}.`
+            : `The board is still running ${info.version}: its bootloader didn't install the update.`,
+        );
+        return { kind: "done", startConfirmed: true, installed: { version: info.version, changed } };
+      });
+    } catch (err) {
+      setDetection({ kind: "failed", message: describeLinkError(err) });
+      addLog("error", `Could not identify the board: ${describeLinkError(err)}`);
+    }
+  }
+
+  // On load: a board whose port the user allowed before, plugged in and running, is identified without a click.
+  // Only ports of configured consoles: no requests to unrelated serial devices.
+  useEffect(() => {
+    const filters = consoleFilters(PROJECTS);
+    if (!webSerialSupported() || filters.length === 0) return;
+    void (async () => {
+      if (await serial.connectPermitted(filters)) await identifyOpenPort();
+    })();
+  }, []);
+
+  // A board identified before whose port comes back (after flashing, or a reset) is identified again, so the
+  // installed version shown is the one now running.
+  useEffect(() => {
+    if (serial.status.kind === "connected" && detection.kind === "found" && !liveLink)
+      void identifyOpenPort();
+  }, [serial.status.kind]);
+
+  /** Asks the running firmware to start the ROM bootloader; the user then connects to it in step 3. */
+  async function onEnterBootloader() {
+    if (detection.kind !== "found") return;
+    setDetection({ ...detection, bootloader: "busy" });
+    try {
+      await detection.link.enterBootloader();
+      setDetection({ ...detection, bootloader: "requested" });
+      addLog("info", "The board is restarting into its bootloader. Click Connect and pick it from the list.");
+    } catch (err) {
+      setDetection({ ...detection, bootloader: "idle" });
+      addLog("error", `Could not enter flash mode: ${describeLinkError(err)}`);
+    }
+  }
 
   // Forget the device when it is unplugged (or resets into the new firmware).
   useEffect(() => {
@@ -93,8 +194,19 @@ export function App() {
     return () => navigator.usb.removeEventListener("disconnect", onDisconnect);
   }, []);
 
+  // The identified firmware's link stays usable while its port is open; after a reset or unplug it is gone.
+  const liveLink = detection.kind === "found" && serial.link() === detection.link;
+  const identity = detection.kind === "found" ? detection.identity : null;
+  // A detected board that takes updates through its own bootloader is updated over its serial port, not over DFU.
+  const linkUpdate = !!identity && canUpdate(identity.info);
+
   const address = parseAddress(addressText);
-  const imageFindings = useMemo(() => (image ? checkImage(image.name, image.data) : null), [image]);
+  const imageFindings = useMemo(() => {
+    if (!image) return null;
+    // An update file is the firmware's own format: it checks the file itself.
+    if (linkUpdate) return { errors: checkUpdateImage(identity.info, image.data.byteLength), warnings: [] };
+    return checkImage(image.name, image.data);
+  }, [image, linkUpdate, identity]);
   const fitFindings =
     device && image && address !== null ? checkFit(device.info.layout, address, image.data.byteLength) : null;
   const compat = device ? compatibility(project, device.info.layout) : null;
@@ -107,12 +219,13 @@ export function App() {
   // reset into the new firmware and is gone.
   const boardDone = !!projectId;
   const firmwareDone = !!image && imageFindings?.errors.length === 0;
-  const connectDone = !!device && (!needsAck || mismatchAck);
+  const connectDone = linkUpdate ? liveLink : !!device && (!needsAck || mismatchAck);
   const firmwareOpen = boardDone;
   const connectOpen = firmwareOpen && firmwareDone;
   const flashOpen = (connectOpen && connectDone) || flash.kind !== "idle";
-  const canFlash =
-    connectOpen && connectDone && address !== null && (fitFindings?.errors.length ?? 0) === 0 && !busy;
+  const canFlash = linkUpdate
+    ? connectOpen && connectDone && !busy
+    : connectOpen && connectDone && address !== null && (fitFindings?.errors.length ?? 0) === 0 && !busy;
 
   async function onFile(e: Event) {
     const file = (e.currentTarget as HTMLInputElement).files?.[0];
@@ -142,7 +255,7 @@ export function App() {
           found.length ? `looks like ${found.map((p) => p.name).join(" or ")}` : "no known board"
         }.`,
       );
-      if (!project && found.length === 1) setProjectId(found[0]!.id);
+      if (!project && found.length === 1) selectProject(found[0]!.id);
     } catch (err) {
       // The user closing the chooser is not an error worth shouting about.
       if (err instanceof DOMException && err.name === "NotFoundError") addLog("info", "No device selected.");
@@ -170,6 +283,33 @@ export function App() {
     } catch (err) {
       setFlash({ kind: "failed", message: errorMessage(err) });
       addLog("error", `Flashing failed: ${errorMessage(err)}`);
+    }
+  }
+
+  /** Sends the update file to the detected firmware, then restarts the board so its bootloader installs it. */
+  async function onUpdate() {
+    if (detection.kind !== "found" || !image) return;
+    const { link, identity: detected } = detection;
+    addLog("info", `Sending ${image.name} to the board…`);
+    const total = image.data.byteLength;
+    setFlash({ kind: "busy", progress: { phase: "write", done: 0, total } });
+    try {
+      await link.update(new Uint8Array(image.data), (done) =>
+        setFlash({ kind: "busy", progress: { phase: "write", done, total } }),
+      );
+    } catch (err) {
+      setFlash({ kind: "failed", message: describeLinkError(err) });
+      addLog("error", `Update failed: ${describeLinkError(err)}`);
+      return;
+    }
+    addLog("info", "Sent and checked by the board. Restarting it to install the update…");
+    setFlash({ kind: "installing", from: detected.info.version });
+    try {
+      await link.reset();
+    } catch (err) {
+      const message = `the update is stored, but the board didn't restart (${describeLinkError(err)}). Unplug it and plug it back in to install it`;
+      setFlash({ kind: "failed", message });
+      addLog("error", `Update: ${message}.`);
     }
   }
 
@@ -206,13 +346,42 @@ export function App() {
 
       <div hidden={view !== "flash"}>
         <Step n={1} title="Board" open={true} done={boardDone}>
+          {webSerialSupported() && (
+            <div class="detect">
+              <p class="muted">
+                Plug in the board. If it is running its firmware, the site can ask it what it is and fill in
+                the rest.
+              </p>
+              <button
+                class={identity ? undefined : "primary"}
+                onClick={onDetect}
+                disabled={detection.kind === "busy" || busy}
+              >
+                {detection.kind === "busy" ? "Detecting…" : identity ? "Detect again" : "Detect board"}
+              </button>
+              {identity && <Identity identity={identity} />}
+              {detection.kind === "failed" && (
+                <div class="notice warning">
+                  Could not identify the board: {detection.message}. Pick it below and use the flash-mode
+                  steps.
+                </div>
+              )}
+            </div>
+          )}
+          {webSerialSupported() && (
+            <p class="muted">
+              {identity
+                ? "Or change it:"
+                : "Or pick it yourself (blank boards, boards in flash mode, other firmware):"}
+            </p>
+          )}
           <div class="row">
             <label>
               Project
               <select
                 value={projectId}
                 disabled={busy}
-                onChange={(e) => setProjectId((e.currentTarget as HTMLSelectElement).value)}
+                onChange={(e) => selectProject((e.currentTarget as HTMLSelectElement).value)}
               >
                 <option value="">Select a board…</option>
                 {PROJECTS.map((p) => (
@@ -240,11 +409,23 @@ export function App() {
         </Step>
 
         <Step n={2} title="Firmware" open={firmwareOpen} done={firmwareDone}>
-          <p class="muted">
-            Choose a <code>.bin</code> file (a release download or your own build). Firmware from releases is
-            coming soon.
-          </p>
-          <input type="file" accept=".bin,application/octet-stream" disabled={busy} onChange={onFile} />
+          {linkUpdate ? (
+            <p class="muted">
+              Choose the firmware's update file (a release download or your own build). The board checks it
+              before installing it.
+            </p>
+          ) : (
+            <p class="muted">
+              Choose a <code>.bin</code> file (a release download or your own build). Firmware from releases
+              is coming soon.
+            </p>
+          )}
+          <input
+            type="file"
+            accept={linkUpdate ? undefined : ".bin,application/octet-stream"}
+            disabled={busy}
+            onChange={onFile}
+          />
           {image && (
             <dl class="facts">
               <dt>File</dt>
@@ -261,14 +442,34 @@ export function App() {
         </Step>
 
         <Step n={3} title="Connect" open={connectOpen} done={connectDone}>
-          <p class="muted">
-            With the board in flash mode, connect and pick it from the list. ST's bootloader shows up as{" "}
-            <strong>DFU in FS Mode</strong> or <strong>STM32 BOOTLOADER</strong>.
-          </p>
-          <button onClick={onConnect} disabled={connecting || busy}>
-            {connecting ? "Connecting…" : device ? "Reconnect" : "Connect"}
-          </button>
-          {device && (
+          {linkUpdate && (
+            <p class={liveLink ? "notice ok" : "notice warning"}>
+              {liveLink
+                ? "Nothing to do: the detected board takes the update over its serial port, through its own bootloader. No flash mode needed."
+                : "The board's serial port has closed: detect it again in step 1."}
+            </p>
+          )}
+          {!linkUpdate && identity && detection.kind === "found" && (
+            <EnterBootloader
+              identity={identity}
+              live={liveLink}
+              state={detection.bootloader}
+              disabled={busy || !!device}
+              onClick={onEnterBootloader}
+            />
+          )}
+          {!linkUpdate && (
+            <>
+              <p class="muted">
+                With the board in flash mode, connect and pick it from the list. ST's bootloader shows up as{" "}
+                <strong>DFU in FS Mode</strong> or <strong>STM32 BOOTLOADER</strong>.
+              </p>
+              <button onClick={onConnect} disabled={connecting || busy}>
+                {connecting ? "Connecting…" : device ? "Reconnect" : "Connect"}
+              </button>
+            </>
+          )}
+          {!linkUpdate && device && (
             <>
               <dl class="facts">
                 <dt>Device</dt>
@@ -288,7 +489,7 @@ export function App() {
                   This looks like a <strong>{compat.detected.map((p) => p.name).join(" or ")}</strong>
                   {project ? `, not a ${project.name}` : ""}.{" "}
                   {compat.detected.map((p) => (
-                    <button class="link" onClick={() => setProjectId(p.id)} disabled={busy}>
+                    <button class="link" onClick={() => selectProject(p.id)} disabled={busy}>
                       Switch to {p.name}
                     </button>
                   ))}
@@ -317,38 +518,44 @@ export function App() {
           )}
         </Step>
 
-        <Step n={4} title="Flash" open={flashOpen} done={flash.kind === "done"}>
-          <details class="advanced">
-            <summary>Advanced</summary>
-            <label>
-              Flash address
-              <input
-                type="text"
-                value={addressText}
-                disabled={busy}
-                spellcheck={false}
-                onInput={(e) => setAddressText((e.currentTarget as HTMLInputElement).value)}
+        <Step n={4} title={linkUpdate ? "Update" : "Flash"} open={flashOpen} done={flash.kind === "done"}>
+          {linkUpdate ? (
+            <UpdateStep flash={flash} canUpdate={canFlash} warnings={project?.warnings} onUpdate={onUpdate} />
+          ) : (
+            <>
+              <details class="advanced">
+                <summary>Advanced</summary>
+                <label>
+                  Flash address
+                  <input
+                    type="text"
+                    value={addressText}
+                    disabled={busy}
+                    spellcheck={false}
+                    onInput={(e) => setAddressText((e.currentTarget as HTMLInputElement).value)}
+                  />
+                </label>
+              </details>
+              <Findings
+                warnings={[...(project?.warnings ?? []), ...(fitFindings?.warnings ?? [])]}
+                errors={fitFindings?.errors}
               />
-            </label>
-          </details>
-          <Findings
-            warnings={[...(project?.warnings ?? []), ...(fitFindings?.warnings ?? [])]}
-            errors={fitFindings?.errors}
-          />
-          {address === null && (
-            <div class="notice error">Enter the flash address in hex, e.g. 0x08000000.</div>
+              {address === null && (
+                <div class="notice error">Enter the flash address in hex, e.g. 0x08000000.</div>
+              )}
+              <button class="primary" onClick={onFlash} disabled={!canFlash}>
+                {busy ? "Flashing…" : "Flash"}
+              </button>
+              {flash.kind === "busy" && <Progress progress={flash.progress} />}
+              {flash.kind === "done" && (
+                <div class="notice ok">
+                  Done. The board is running the new firmware; to flash again, put it back in the bootloader
+                  and reconnect.
+                </div>
+              )}
+              {flash.kind === "failed" && <div class="notice error">Flashing failed: {flash.message}</div>}
+            </>
           )}
-          <button class="primary" onClick={onFlash} disabled={!canFlash}>
-            {busy ? "Flashing…" : "Flash"}
-          </button>
-          {flash.kind === "busy" && <Progress progress={flash.progress} />}
-          {flash.kind === "done" && (
-            <div class="notice ok">
-              Done. The board is running the new firmware; to flash again, put it back in the bootloader and
-              reconnect.
-            </div>
-          )}
-          {flash.kind === "failed" && <div class="notice error">Flashing failed: {flash.message}</div>}
         </Step>
 
         <Step n={5} title="Watch the console (optional)" open={flash.kind === "done"} done={false}>
@@ -419,6 +626,76 @@ function Step(props: {
   );
 }
 
+/** What the running firmware said about itself. Its strings are untrusted: shown as text only. */
+function Identity({ identity }: { identity: BoardIdentity }) {
+  const { info, project, variant } = identity;
+  return (
+    <>
+      <dl class="facts">
+        <dt>Board</dt>
+        <dd>
+          {project ? project.name : info.project}
+          {variant ? ` · ${variant.label}` : info.variant ? ` · ${info.variant}` : ""}
+        </dd>
+        <dt>Installed</dt>
+        <dd>{info.version}</dd>
+        {info.serial && (
+          <>
+            <dt>Serial</dt>
+            <dd>{info.serial}</dd>
+          </>
+        )}
+      </dl>
+      {!project && (
+        <div class="notice warning">
+          This site doesn't know the firmware's project, <code>{info.project}</code>. Pick the board below.
+        </div>
+      )}
+      {project && info.variant && !variant && (
+        <div class="notice warning">
+          {project.name} has no variant <code>{info.variant}</code> here. Pick the variant below.
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Step 3's shortcut: the detected firmware starts its ROM bootloader, no buttons or jumpers needed. */
+function EnterBootloader(props: {
+  identity: BoardIdentity;
+  live: boolean;
+  state: "idle" | "busy" | "requested";
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  const { identity, live, state, disabled, onClick } = props;
+  if (state === "requested") {
+    return (
+      <div class="notice ok">
+        The board is restarting into its bootloader. Click <strong>Connect</strong> below and pick it.
+      </div>
+    );
+  }
+  if (!canEnterBootloader(identity.info)) {
+    return (
+      <p class="notice warning">
+        This firmware can't start the bootloader on request
+        {canUpdate(identity.info) ? " (it updates through its own bootloader)" : ""}. Use the flash-mode steps
+        in step 1.
+      </p>
+    );
+  }
+  return (
+    <div class="detect">
+      <p class="muted">The detected board can put itself in flash mode.</p>
+      <button onClick={onClick} disabled={disabled || !live || state === "busy"}>
+        {state === "busy" ? "Entering flash mode…" : "Enter flash mode"}
+      </button>
+      {!live && <p class="muted">The board's serial port has closed: detect it again first.</p>}
+    </div>
+  );
+}
+
 function FlashModeSteps({ mode }: { mode: FlashMode }) {
   const items = mode.steps.map((step) => <li>{withCode(step)}</li>);
   return (
@@ -451,12 +728,48 @@ function Findings({ errors = [], warnings = [] }: { errors?: string[]; warnings?
   );
 }
 
-function Progress({ progress }: { progress: FlashProgress }) {
+/** Step 4 for a board updated over fnt-link: send, restart, and the version it came back with. */
+function UpdateStep(props: {
+  flash: FlashState;
+  canUpdate: boolean;
+  warnings?: string[];
+  onUpdate: () => void;
+}) {
+  const { flash, canUpdate: enabled, warnings, onUpdate } = props;
+  return (
+    <>
+      <Findings warnings={warnings ?? []} />
+      <button class="primary" onClick={onUpdate} disabled={!enabled}>
+        {flash.kind === "busy" ? "Sending…" : flash.kind === "installing" ? "Installing…" : "Update"}
+      </button>
+      {flash.kind === "busy" && <Progress progress={flash.progress} label="Sending" />}
+      {flash.kind === "installing" && (
+        <div class="notice">
+          The board is restarting to install the update; its bootloader checks it first, which can take up to
+          a minute. This page reconnects when it is back. If it doesn't, click <strong>Detect again</strong>{" "}
+          in step 1.
+        </div>
+      )}
+      {flash.kind === "done" && flash.installed?.changed && (
+        <div class="notice ok">Done. The board is running {flash.installed.version}.</div>
+      )}
+      {flash.kind === "done" && flash.installed && !flash.installed.changed && (
+        <div class="notice error">
+          The board restarted but is still running {flash.installed.version}: its bootloader didn't install
+          the update. Check that the file is for this board, and newer than what it runs.
+        </div>
+      )}
+      {flash.kind === "failed" && <div class="notice error">Update failed: {flash.message}</div>}
+    </>
+  );
+}
+
+function Progress({ progress, label }: { progress: FlashProgress; label?: string }) {
   const pct = progress.total > 0 ? Math.min(100, Math.round((progress.done / progress.total) * 100)) : 0;
   return (
     <div class="progress">
       <div class="progress-label">
-        {PHASE_LABEL[progress.phase]}
+        {label ?? PHASE_LABEL[progress.phase]}
         {progress.phase !== "start" && ` · ${formatBytes(progress.done)} of ${formatBytes(progress.total)}`}
       </div>
       <progress max={100} value={pct} />

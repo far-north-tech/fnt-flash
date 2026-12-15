@@ -410,3 +410,8 @@ details.advanced label {
   color: var(--muted);
   font-style: italic;
 }
+
+/* Step 1: detecting the board from its running firmware, before picking it by hand. */
+.detect {
+  margin-bottom: 1rem;
+}
