@@ -1,7 +1,7 @@
 // Thin adapter over the `dfu` package (Flipper's webdfu): the rest of the site talks only to this module, so the
 // library can be swapped without touching the UI.
 
-import { WebDFU, WebDFUType, type WebDFULog } from "dfu";
+import { dfuCommands, WebDFU, WebDFUType, type WebDFULog } from "dfu";
 import { isInternalFlash, parseFlashLayout, type FlashLayout } from "./layout";
 
 /** The STM32 ROM bootloader ("STM32 BOOTLOADER") in DFU mode. */
@@ -34,6 +34,31 @@ export interface FlashResult {
 }
 
 export type LogFn = (level: "info" | "warning", message: string) => void;
+
+/** The part of WebDFU that `returnToIdle` uses. */
+export type DfuState = Pick<WebDFU, "getState" | "clearStatus" | "abort">;
+
+/**
+ * Brings the bootloader to dfuIDLE, the state a download must start from; in any other it stalls the first erase, and
+ * the library doesn't check. The STM32F042's bootloader starts in dfuERROR (errFIRMWARE) when the firmware jumps to
+ * it, and a failed attempt leaves it there too.
+ */
+export async function returnToIdle(dfu: DfuState): Promise<void> {
+  let state = await dfu.getState();
+  if (state === dfuCommands.dfuERROR) {
+    await dfu.clearStatus(); // ABORT is not allowed in dfuERROR
+    state = await dfu.getState();
+  }
+  if (state !== dfuCommands.dfuIDLE) {
+    await dfu.abort();
+    state = await dfu.getState();
+  }
+  if (state !== dfuCommands.dfuIDLE) {
+    throw new Error(
+      `The bootloader is not ready (DFU state ${state}). Unplug the board and enter flash mode again.`,
+    );
+  }
+}
 
 export class DfuDevice {
   private constructor(
@@ -88,7 +113,12 @@ export class DfuDevice {
    * Erases the sectors the image covers, writes it at `address` and starts it (DfuSe "leave"). The device then
    * resets into the new firmware and disappears; it must be reconnected to flash again.
    */
-  flash(data: ArrayBuffer, address: number, onProgress: (p: FlashProgress) => void): Promise<FlashResult> {
+  async flash(
+    data: ArrayBuffer,
+    address: number,
+    onProgress: (p: FlashProgress) => void,
+  ): Promise<FlashResult> {
+    await returnToIdle(this.dfu);
     this.dfu.dfuseStartAddress = address;
     const process = this.dfu.write(this.info.transferSize, data, true);
     let written = false;
