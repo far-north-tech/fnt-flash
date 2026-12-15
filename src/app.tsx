@@ -444,9 +444,7 @@ export function App() {
         <Step n={3} title="Connect" open={connectOpen} done={connectDone}>
           {linkUpdate && (
             <p class={liveLink ? "notice ok" : "notice warning"}>
-              {liveLink
-                ? "Nothing to do: the detected board takes the update over its serial port, through its own bootloader. No flash mode needed."
-                : "The board's serial port has closed: detect it again in step 1."}
+              {liveLink ? "Board connected." : "Board disconnected. Detect it again in step 1."}
             </p>
           )}
           {!linkUpdate && identity && detection.kind === "found" && (
