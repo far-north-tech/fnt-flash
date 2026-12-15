@@ -5,6 +5,27 @@ and versions follow [Semantic Versioning](https://semver.org/). Until 1.0.0 the 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-14
+
+### Added
+
+- **Detect board**, first in step 1: asks the running firmware over its serial console what it is
+  ([fnt-link](https://github.com/far-north-tech/fnt-link) `IDENTIFY`), selects the board and variant, and shows the
+  installed version and serial. A board whose port was picked before is detected when the page opens, and again
+  when it comes back after flashing. Picking the board by hand stays available.
+- **Enter flash mode** in step 3, for a detected board whose firmware supports it (fnt-link `ENTER_BOOTLOADER`):
+  no buttons or jumpers. Flashing is still the full image over the ROM DFU bootloader.
+- **Update** over USB serial for a detected board whose firmware updates through its own bootloader (fnt-link update
+  commands): step 2 takes the firmware's update file, which the board checks itself, step 3 needs no flash mode,
+  and step 4 sends the file, restarts the board to install it, and reports the version it comes back with.
+
+### Changed
+
+- The console connection runs the fnt-link client: frames are kept out of the console text, and DTR is set when a
+  port opens (some USB serial devices send nothing until it is).
+- `@far-north-tech/fnt-link` 0.1.0 is installed from a locally packed tarball in `vendor/` (not committed) until it
+  is published to npm.
+
 ## [0.2.0] - 2026-12-13
 
 ### Added
@@ -69,7 +90,8 @@ First version: flashes a local `.bin` file to an STM32 board through its ROM USB
 - Version and commit in the page footer.
 - MIT license.
 
-[Unreleased]: https://github.com/far-north-tech/fnt-flash/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/far-north-tech/fnt-flash/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/far-north-tech/fnt-flash/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/far-north-tech/fnt-flash/compare/v0.1.3...v0.2.0
 [0.1.3]: https://github.com/far-north-tech/fnt-flash/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/far-north-tech/fnt-flash/compare/v0.1.1...v0.1.2

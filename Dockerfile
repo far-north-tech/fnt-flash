@@ -5,6 +5,8 @@
 FROM node:24-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
+# fnt-link is installed from a local tarball until it is published to npm (see the README).
+COPY vendor ./vendor
 RUN npm ci
 
 FROM deps AS dev

@@ -1,6 +1,7 @@
 // The Console view: connects to a running board's serial console and shows its output.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import type { BoardLink } from "./link/board";
 import { PROJECTS } from "./projects";
 import { baudRateFor, consoleFilters, describePort, matchesAny, type PortMatch } from "./serial/filters";
 import {
@@ -58,6 +59,11 @@ export interface SerialConsole {
   text: ConsoleText;
   /** Connect with the port picker (needs a user gesture). `filters` undefined lists every serial port. */
   connect(filters?: PortMatch[]): Promise<void>;
+  /** Opens a plugged-in port the user allowed before, without asking. False when there is none (or Disconnect was
+   *  used). Arms auto-connect like Connect. */
+  connectPermitted(filters: PortMatch[]): Promise<boolean>;
+  /** fnt-link requests on the open port, or null when no port is open. A new one for each time a port is opened. */
+  link(): BoardLink | null;
   /** After flashing: reconnect to a known port as soon as it appears, or open the picker if none is known yet. */
   watch(filters: PortMatch[]): Promise<void>;
   disconnect(): Promise<void>;
@@ -179,6 +185,16 @@ export function useSerialConsole(active: boolean): SerialConsole {
     return connect(filters.length ? filters : consoleFilters(PROJECTS));
   }
 
+  async function connectPermitted(filters: PortMatch[]): Promise<boolean> {
+    if (!supported || stopped.current) return false;
+    if (connection.current) return true;
+    const port = (await permittedPorts()).find((p) => matchesAny(portInfo(p), filters));
+    if (!port) return false;
+    armed.current = true;
+    await open(port);
+    return !!connection.current;
+  }
+
   async function disconnectCurrent() {
     const current = connection.current;
     connection.current = null;
@@ -195,7 +211,16 @@ export function useSerialConsole(active: boolean): SerialConsole {
     setStatus({ kind: "idle" });
   }
 
-  return { status, text, connect, watch, disconnect, clear: () => setText(EMPTY_TEXT) };
+  return {
+    status,
+    text,
+    connect,
+    connectPermitted,
+    link: () => connection.current?.link ?? null,
+    watch,
+    disconnect,
+    clear: () => setText(EMPTY_TEXT),
+  };
 }
 
 export function ConsoleView({ console: c, hidden }: { console: SerialConsole; hidden: boolean }) {

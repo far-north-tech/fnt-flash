@@ -30,16 +30,18 @@ export interface ConsoleConfig {
 }
 
 export interface Variant {
+  /** Also the `variant` the firmware reports over fnt-link, so a detected board selects its variant. */
   id: string;
   label: string;
   /** Suffix of the release file name for this variant (used once release firmware is served, see #1). */
   assetSuffix?: string;
   flashMode: FlashMode;
-  /** The firmware's serial console, when it has one over USB. */
+  /** The firmware's serial console, when it has one over USB. Also where the site looks for fnt-link (Detect board). */
   console?: ConsoleConfig;
 }
 
 export interface Project {
+  /** Also the `project` the firmware reports over fnt-link, so a detected board selects its project. */
   id: string;
   name: string;
   /** GitHub repository releases come from (`owner/name`). */

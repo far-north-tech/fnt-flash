@@ -1,3 +1,4 @@
+import { buildPacket, encodeFrame } from "@far-north-tech/fnt-link";
 import { describe, expect, it } from "vitest";
 import { SerialConnection } from "./port";
 
@@ -8,9 +9,14 @@ function fakePort() {
     start: (c) => void (controller = c),
   });
   const calls: string[] = [];
+  const written: Uint8Array[] = [];
+  const writable = new WritableStream<Uint8Array>({ write: (chunk) => void written.push(chunk) });
   const port = {
     get readable() {
       return readable;
+    },
+    get writable() {
+      return readable ? writable : null;
     },
     open: async () => void calls.push("open"),
     close: async () => void calls.push("close"),
@@ -19,6 +25,7 @@ function fakePort() {
   return {
     port,
     calls,
+    written,
     send: (bytes: Uint8Array) => controller.enqueue(bytes),
     lose: () => {
       readable = null;
@@ -28,6 +35,21 @@ function fakePort() {
 }
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
+
+/** An IDENTIFY response frame (fnt-link spec, section 8.1) answering the request in `requestFrame`. */
+function identifyResponse(requestFrame: Uint8Array, entries: Record<string, string>): Uint8Array {
+  const body = new TextDecoder().decode(requestFrame.subarray(2, requestFrame.length - 1));
+  const request = Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
+  const seq = request[2]! | (request[3]! << 8);
+  const enc = new TextEncoder();
+  const payload = Object.entries(entries).flatMap(([k, v]) => [
+    k.length,
+    ...enc.encode(k),
+    enc.encode(v).length,
+    ...enc.encode(v),
+  ]);
+  return encodeFrame(buildPacket(0x02, 0x01, seq, 0x00, Uint8Array.from(payload)));
+}
 
 describe("SerialConnection", () => {
   it("delivers text, with a character split across chunks decoded whole", async () => {
@@ -76,5 +98,56 @@ describe("SerialConnection", () => {
     await tick();
     expect(ends).toEqual([]);
     expect(fake.calls).toEqual(["open", "close"]);
+  });
+
+  it("identifies the firmware on the open port and keeps frames out of the console text", async () => {
+    const fake = fakePort();
+    let text = "";
+    const c = await SerialConnection.open(
+      fake.port,
+      115200,
+      (t) => (text += t),
+      () => {},
+    );
+    const answer = c.link.identify();
+    await tick();
+    expect(fake.written).toHaveLength(1);
+    fake.send(new TextEncoder().encode("boot ok\n"));
+    fake.send(
+      identifyResponse(fake.written[0]!, {
+        protocol: "0.1.0",
+        project: "example-a",
+        variant: "board",
+        version: "1.2.0",
+        max_packet: "256",
+        timeout_ms: "1000",
+        commands: "01,03",
+      }),
+    );
+    fake.send(new TextEncoder().encode("tick\n"));
+    const info = await answer;
+    await tick();
+    expect(info).toMatchObject({
+      project: "example-a",
+      variant: "board",
+      version: "1.2.0",
+      commands: [1, 3],
+    });
+    expect(text).toBe("boot ok\ntick\n");
+    await c.close();
+  });
+
+  it("fails an outstanding request when the device is lost", async () => {
+    const fake = fakePort();
+    const c = await SerialConnection.open(
+      fake.port,
+      115200,
+      () => {},
+      () => {},
+    );
+    const answer = c.link.identify();
+    await tick();
+    fake.lose();
+    await expect(answer).rejects.toMatchObject({ kind: "closed" });
   });
 });
