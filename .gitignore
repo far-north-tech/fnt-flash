@@ -2,7 +2,5 @@ node_modules/
 # Real board configuration: see the README.
 src/projects.local.ts
 dist/
-# fnt-link packed locally until it is on npm: see the README.
-vendor/
 *.log
 .DS_Store

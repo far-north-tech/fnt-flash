@@ -74,13 +74,6 @@ docker compose up                # dev server with hot reload: http://localhost:
 docker compose --profile preview up preview   # production build behind nginx: http://localhost:8080
 ```
 
-fnt-link isn't on npm yet: until it is, pack it from a checkout of the fnt-link repository next to this one, before
-`npm ci` or the Docker build. `vendor/` is not committed.
-
-```sh
-(cd ../fnt-link/ts && npm ci && npm pack --pack-destination ../../firmware-flash/vendor)
-```
-
 Without Docker (Node 24):
 
 ```sh
