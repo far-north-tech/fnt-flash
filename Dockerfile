@@ -5,7 +5,8 @@
 FROM node:24-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+# The cache mount keeps npm's downloads between builds, for when a version bump or new dependency reruns this step.
+RUN --mount=type=cache,target=/root/.npm npm ci
 
 FROM deps AS dev
 COPY . .
