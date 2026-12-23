@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.3.2",
   "license": "MIT",
+  "author": "Far North Technologies Limited",
   "description": "Flash STM32 boards from the browser over WebUSB (ST ROM DFU bootloader)",
   "type": "module",
   "scripts": {
