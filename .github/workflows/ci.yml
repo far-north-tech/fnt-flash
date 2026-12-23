@@ -1,5 +1,6 @@
 # Checks formatting, types and tests, and builds the site, on pull requests and on pushes to main. Pull requests must
-# also bump the version (.github/scripts/check-version-bump.sh); each new version on main is tagged and released.
+# also bump the version (.github/scripts/check-version-bump.sh); each new version on main is tagged and released,
+# and every push to main is deployed to GitHub Pages.
 name: CI
 
 on:
@@ -27,6 +28,11 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: site
+          path: dist
+      - name: Upload the site for GitHub Pages
+        if: github.event_name == 'push'
+        uses: actions/upload-pages-artifact@v5
+        with:
           path: dist
 
   # Every pull request bumps the version shown in the page footer and adds its CHANGELOG.md section.
@@ -76,3 +82,19 @@ jobs:
           fi
           .github/scripts/changelog-section.sh "${TAG#v}" > "$RUNNER_TEMP/notes.md"
           gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+
+  # Needs the repository's Pages source set to "GitHub Actions" (Settings > Pages).
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.event_name == 'push'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

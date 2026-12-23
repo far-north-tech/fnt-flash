@@ -5,6 +5,17 @@ and versions follow [Semantic Versioning](https://semver.org/). Until 1.0.0 the 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-23
+
+### Added
+
+- The site is deployed to GitHub Pages from `main`.
+
+### Changed
+
+- The boards the site offers are committed, in `src/boards.ts`, instead of the uncommitted `src/projects.local.ts`.
+- The Null Tether is now called the Tether. Its firmware still identifies itself by the old name.
+
 ## [0.3.2] - 2026-12-22
 
 ### Changed
@@ -109,7 +120,8 @@ First version: flashes a local `.bin` file to an STM32 board through its ROM USB
 - Version and commit in the page footer.
 - MIT license.
 
-[Unreleased]: https://github.com/far-north-tech/fnt-flash/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/far-north-tech/fnt-flash/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/far-north-tech/fnt-flash/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/far-north-tech/fnt-flash/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/far-north-tech/fnt-flash/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/far-north-tech/fnt-flash/compare/v0.2.0...v0.3.0
