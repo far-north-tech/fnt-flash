@@ -15,20 +15,6 @@ export const PROJECTS: Project[] = [
     flashAddress: 0x0800_0000,
     variants: [
       {
-        id: "hat",
-        label: "Hat (NUCLEO-H753ZI)",
-        assetSuffix: "_hat",
-        flashMode: {
-          ordered: true,
-          steps: [
-            "Power the NUCLEO from its ST-LINK USB port (CN1).",
-            "Fit a jumper between BOOT0 (CN11 pin 7) and VDD (CN11 pin 5), then press RESET (black button).",
-            "Connect the user USB port (CN13) to this computer. Plug it in only while the board is powered.",
-            "After flashing, remove the jumper so the board starts the firmware at the next reset.",
-          ],
-        },
-      },
-      {
         id: "board",
         label: "Stand-alone board",
         assetSuffix: "_board",
