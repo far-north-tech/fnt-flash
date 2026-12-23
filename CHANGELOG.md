@@ -10,7 +10,7 @@ and versions follow [Semantic Versioning](https://semver.org/). Until 1.0.0 the 
 ### Changed
 
 - `@far-north-tech/fnt-link` 0.1.1 is installed from npm: there is no tarball to pack into `vendor/` any more.
-- The license names Far North Technologies Limited as the copyright holder.
+- The license and the `author` in `package.json` name Far North Technologies Limited.
 
 ## [0.3.1] - 2026-12-14
 
