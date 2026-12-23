@@ -1,6 +1,6 @@
 # Checks formatting, types and tests, and builds the site, on pull requests and on pushes to main. Pull requests must
 # also bump the version (.github/scripts/check-version-bump.sh); each new version on main is tagged and released,
-# and every push to main is deployed to GitHub Pages.
+# and every push to main is deployed to GitHub Pages. Actions are pinned to commits; Dependabot updates them.
 name: CI
 
 on:
@@ -20,8 +20,8 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -29,26 +29,27 @@ jobs:
       - run: npm run format:check
       - run: npm test
       - run: npm run build
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site
           path: dist
       - name: Upload the site for GitHub Pages
         if: github.event_name == 'push'
-        uses: actions/upload-pages-artifact@v5
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist
 
-  # Every pull request bumps the version shown in the page footer and adds its CHANGELOG.md section.
+  # Every pull request bumps the version shown in the page footer and adds its CHANGELOG.md section, except
+  # Dependabot's, which can't: a skipped job passes as a required check, and the next version includes its updates.
   version:
     name: Version bumped
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - run: .github/scripts/check-version-bump.sh "origin/$GITHUB_BASE_REF"
@@ -65,7 +66,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Tag
         run: |
           tag="v$(node -p "require('./package.json').version")"
@@ -101,4 +102,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

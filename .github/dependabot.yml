@@ -1,0 +1,11 @@
+# Keeps the actions pinned in the workflows up to date. npm packages only get security updates, which are turned on
+# in the repository settings.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
