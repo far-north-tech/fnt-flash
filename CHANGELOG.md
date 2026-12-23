@@ -23,6 +23,11 @@ and versions follow [Semantic Versioning](https://semver.org/). Until 1.0.0 the 
   already flashed, and step 3 leads a detected board through its update.
 - The project's warnings next to **Update**: they are about flashing over the ROM bootloader, and stay next to **Flash**.
 
+### Security
+
+- `node-html-parser`, a build-time dependency, is overridden to version 9, for fixed versions of `domutils` and
+  `css-what`. The site itself never contained them.
+
 ## [0.3.2] - 2026-12-22
 
 ### Changed
