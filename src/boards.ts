@@ -53,8 +53,7 @@ export const PROJECTS: Project[] = [
         flashMode: {
           ordered: false,
           steps: [
-            "New (blank) board: just plug it in. It starts in flash mode by itself.",
-            "Running board: click Enter flash mode after Detect board (firmware 0.2.0 or later), or run `null-tether bootloader`.",
+            "Click Enter flash mode after Detect board (firmware 0.2.0 or later), or run `null-tether bootloader`.",
             "If that doesn't work: hold the button while plugging in the HOST cable (or bridge the BOOT pads on the bottom).",
           ],
         },

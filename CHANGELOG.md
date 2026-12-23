@@ -19,6 +19,7 @@ and versions follow [Semantic Versioning](https://semver.org/). Until 1.0.0 the 
 ### Removed
 
 - The Siphon hat (NUCLEO-H753ZI) is no longer offered; only the stand-alone board is.
+- Instructions for blank boards: boards come with their firmware already flashed.
 
 ## [0.3.2] - 2026-12-22
 

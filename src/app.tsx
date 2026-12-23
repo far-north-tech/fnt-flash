@@ -370,9 +370,7 @@ export function App() {
           )}
           {webSerialSupported() && (
             <p class="muted">
-              {identity
-                ? "Or change it:"
-                : "Or pick it yourself (blank boards, boards in flash mode, other firmware):"}
+              {identity ? "Or change it:" : "Or pick it yourself (boards in flash mode, other firmware):"}
             </p>
           )}
           <div class="row">
