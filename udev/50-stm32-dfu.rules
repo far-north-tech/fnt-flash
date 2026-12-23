@@ -1,8 +1,8 @@
 # Lets the logged-in user open, from the browser:
 # - the STM32 ROM DFU bootloader ("STM32 BOOTLOADER", 0483:df11), over WebUSB, to flash;
 # - ST's default USB serial console (0483:5740, e.g. "Siphon console"), over Web Serial, for the Console view;
-# - the Null Tether's control port (pid.codes' test ID 1209:0001, so its product name is matched too), over Web Serial,
-#   for Detect board.
+# - the Tether's control port (pid.codes' test ID 1209:0001, so its product name is matched too: the firmware reports
+#   "NULL TETHER"), over Web Serial, for Detect board.
 # ModemManager is told to leave both ports alone: it would otherwise probe a new port with AT commands.
 # Install: sudo cp udev/50-stm32-dfu.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger
 SUBSYSTEM=="usb", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="df11", TAG+="uaccess"

@@ -16,7 +16,7 @@ and versions follow [Semantic Versioning](https://semver.org/). Until 1.0.0 the 
 
 ### Added
 
-- The udev rule covers the Null Tether's control port (`1209:0001`), so **Detect board** and **Enter flash mode** work
+- The udev rule covers the Tether's control port (`1209:0001`), so **Detect board** and **Enter flash mode** work
   with it (firmware 0.2.0 and later). Install the rule again to use it.
 
 ### Fixed
