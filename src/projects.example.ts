@@ -55,7 +55,6 @@ export const EXAMPLE_PROJECTS: Project[] = [
         flashMode: {
           ordered: false,
           steps: [
-            "New (blank) board: just plug it in. It starts in flash mode by itself.",
             "Running board: use the firmware's own command to enter the bootloader, if it has one.",
             "Otherwise: hold BOOT while plugging in the USB cable.",
           ],
