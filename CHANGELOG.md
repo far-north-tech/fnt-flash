@@ -10,8 +10,7 @@ and versions follow [Semantic Versioning](https://semver.org/). Until 1.0.0 the 
 ### Security
 
 - `SECURITY.md` says how to report a security problem privately.
-- CI pins its actions to commits, and Dependabot proposes their updates. Dependabot's pull requests don't need a
-  version bump.
+- Dependabot proposes updates to the actions CI uses. Its pull requests don't need a version bump.
 
 ## [0.4.0] - 2026-12-23
 
