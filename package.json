@@ -1,7 +1,7 @@
 {
   "name": "fnt-flash",
   "private": true,
-  "version": "0.3.2",
+  "version": "0.4.0",
   "license": "MIT",
   "author": "Far North Technologies Limited",
   "description": "Flash STM32 boards from the browser over WebUSB (ST ROM DFU bootloader)",
