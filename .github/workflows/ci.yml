@@ -8,6 +8,10 @@ on:
   push:
     branches: [main]
 
+# Jobs that need more ask for it themselves.
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
