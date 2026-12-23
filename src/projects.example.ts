@@ -1,5 +1,4 @@
-// Placeholder boards, used when there is no src/projects.local.ts. Copy this file to src/projects.local.ts and
-// describe your own boards there. Tests use these boards too.
+// Placeholder boards, for the tests. The boards the site offers are in src/boards.ts.
 
 import type { Project } from "./projects";
 

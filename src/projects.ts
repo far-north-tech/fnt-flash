@@ -1,6 +1,8 @@
-// The boards this site knows about: their types, and which configuration is used.
+// The boards this site knows about: their types. The boards themselves are in src/boards.ts.
 
-import { EXAMPLE_PROJECTS } from "./projects.example";
+import { PROJECTS } from "./boards";
+
+export { PROJECTS };
 
 /** How the ROM DFU bootloader of the project's MCU describes its internal flash. */
 export interface ChipSignature {
@@ -55,12 +57,6 @@ export interface Project {
   /** Shown next to the Flash button. */
   warnings?: string[];
 }
-
-// The boards come from src/projects.local.ts when it exists (not committed: see the README), otherwise from the
-// placeholder boards in src/projects.example.ts.
-const local = import.meta.glob<Project[]>("./projects.local.ts", { eager: true, import: "PROJECTS" });
-
-export const PROJECTS: Project[] = Object.values(local)[0] ?? EXAMPLE_PROJECTS;
 
 export const DEFAULT_FLASH_ADDRESS = 0x0800_0000;
 
