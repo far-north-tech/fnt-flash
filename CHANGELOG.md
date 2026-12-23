@@ -16,6 +16,10 @@ and versions follow [Semantic Versioning](https://semver.org/). Until 1.0.0 the 
 - The boards the site offers are committed, in `src/boards.ts`, instead of the uncommitted `src/projects.local.ts`.
 - The Null Tether is now called the Tether. Its firmware still identifies itself by the old name.
 
+### Removed
+
+- The Siphon hat (NUCLEO-H753ZI) is no longer offered; only the stand-alone board is.
+
 ## [0.3.2] - 2026-12-22
 
 ### Changed
