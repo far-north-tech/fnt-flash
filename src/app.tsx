@@ -14,7 +14,7 @@ import {
   type BoardIdentity,
   type BoardLink,
 } from "./link/board";
-import { DEFAULT_FLASH_ADDRESS, PROJECTS, findProject, type FlashMode } from "./projects";
+import { DEFAULT_FLASH_ADDRESS, PROJECTS, findProject } from "./projects";
 import { consoleFilters } from "./serial/filters";
 import { webSerialSupported } from "./serial/port";
 
@@ -362,8 +362,7 @@ export function App() {
               {identity && <Identity identity={identity} />}
               {detection.kind === "failed" && (
                 <div class="notice warning">
-                  Could not identify the board: {detection.message}. Pick it below and use the flash-mode
-                  steps.
+                  Could not identify the board: {detection.message}. Pick it below.
                 </div>
               )}
             </div>
@@ -403,7 +402,6 @@ export function App() {
               </label>
             )}
           </div>
-          {variant && <FlashModeSteps mode={variant.flashMode} />}
         </Step>
 
         <Step n={2} title="Firmware" open={firmwareOpen} done={firmwareDone}>
@@ -516,7 +514,7 @@ export function App() {
 
         <Step n={4} title={linkUpdate ? "Update" : "Flash"} open={flashOpen} done={flash.kind === "done"}>
           {linkUpdate ? (
-            <UpdateStep flash={flash} canUpdate={canFlash} warnings={project?.warnings} onUpdate={onUpdate} />
+            <UpdateStep flash={flash} canUpdate={canFlash} onUpdate={onUpdate} />
           ) : (
             <>
               <details class="advanced">
@@ -676,8 +674,8 @@ function EnterBootloader(props: {
     return (
       <p class="notice warning">
         This firmware can't start the bootloader on request
-        {canUpdate(identity.info) ? " (it updates through its own bootloader)" : ""}. Use the flash-mode steps
-        in step 1.
+        {canUpdate(identity.info) ? " (it updates through its own bootloader)" : ""}. Put the board in flash
+        mode by hand, then connect below.
       </p>
     );
   }
@@ -690,24 +688,6 @@ function EnterBootloader(props: {
       {!live && <p class="muted">The board's serial port has closed: detect it again first.</p>}
     </div>
   );
-}
-
-function FlashModeSteps({ mode }: { mode: FlashMode }) {
-  const items = mode.steps.map((step) => <li>{withCode(step)}</li>);
-  return (
-    <div class="flash-mode">
-      <h3>Put it in flash mode</h3>
-      {mode.ordered ? <ol>{items}</ol> : <ul>{items}</ul>}
-      {mode.notes?.map((note) => (
-        <p class="muted">{withCode(note)}</p>
-      ))}
-    </div>
-  );
-}
-
-/** Renders `code` spans in config text. */
-function withCode(text: string) {
-  return text.split("`").map((part, i) => (i % 2 === 1 ? <code>{part}</code> : part));
 }
 
 function Findings({ errors = [], warnings = [] }: { errors?: string[]; warnings?: string[] }) {
@@ -725,16 +705,10 @@ function Findings({ errors = [], warnings = [] }: { errors?: string[]; warnings?
 }
 
 /** Step 4 for a board updated over fnt-link: send, restart, and the version it came back with. */
-function UpdateStep(props: {
-  flash: FlashState;
-  canUpdate: boolean;
-  warnings?: string[];
-  onUpdate: () => void;
-}) {
-  const { flash, canUpdate: enabled, warnings, onUpdate } = props;
+function UpdateStep(props: { flash: FlashState; canUpdate: boolean; onUpdate: () => void }) {
+  const { flash, canUpdate: enabled, onUpdate } = props;
   return (
     <>
-      <Findings warnings={warnings ?? []} />
       <button class="primary" onClick={onUpdate} disabled={!enabled}>
         {flash.kind === "busy" ? "Sending…" : flash.kind === "installing" ? "Installing…" : "Update"}
       </button>

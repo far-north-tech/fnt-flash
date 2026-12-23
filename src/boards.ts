@@ -18,18 +18,6 @@ export const PROJECTS: Project[] = [
         id: "board",
         label: "Stand-alone board",
         assetSuffix: "_board",
-        flashMode: {
-          ordered: true,
-          steps: [
-            "Unplugged: hold BOOT (rear edge, right of RESET), plug the USB-C into this computer, release BOOT.",
-            "Already powered and connected: hold BOOT, press and release RESET, release BOOT.",
-          ],
-          notes: [
-            "If the board starts its firmware instead of showing up as STM32 BOOTLOADER, it has run the secure " +
-              "bootloader (SBSFU), which turns this flash mode off. Update it by copying `siphon.sfb` to the root of " +
-              "its USB drive; flashing it here again needs its protections removed with an ST-Link first.",
-          ],
-        },
         // "Siphon console" on the power USB-C (siphon_usb_console.c, USB_DEVICE/App/usbd_desc.c)
         console: { filters: [{ usbVendorId: 0x0483, usbProductId: 0x5740 }] },
       },
@@ -50,13 +38,6 @@ export const PROJECTS: Project[] = [
       {
         id: "default",
         label: "Tether",
-        flashMode: {
-          ordered: false,
-          steps: [
-            "Click Enter flash mode after Detect board (firmware 0.2.0 or later), or run `null-tether bootloader`.",
-            "If that doesn't work: hold the button while plugging in the HOST cable (or bridge the BOOT pads on the bottom).",
-          ],
-        },
         // The control port (docs/protocol.md there). pid.codes' test ID, until the board has its own.
         console: { filters: [{ usbVendorId: 0x1209, usbProductId: 0x0001 }] },
       },

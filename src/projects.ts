@@ -14,15 +14,6 @@ export interface ChipSignature {
   flashSize: number;
 }
 
-/** How to put the board in its ROM USB bootloader. Text may use `code` spans. */
-export interface FlashMode {
-  /** True when the steps are done in order; false when they are alternatives. */
-  ordered: boolean;
-  steps: string[];
-  /** Shown under the steps: what to do when the board doesn't show up, and similar. */
-  notes?: string[];
-}
-
 /** The running firmware's serial console, for the Console view. */
 export interface ConsoleConfig {
   /** USB IDs of the console port; one is enough. A product ID left out matches any product of the vendor. */
@@ -37,7 +28,6 @@ export interface Variant {
   label: string;
   /** Suffix of the release file name for this variant (used once release firmware is served, see #1). */
   assetSuffix?: string;
-  flashMode: FlashMode;
   /** The firmware's serial console, when it has one over USB. Also where the site looks for fnt-link (Detect board). */
   console?: ConsoleConfig;
 }

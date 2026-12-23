@@ -5,7 +5,6 @@ import { baudRateFor, consoleFilters, describePort, matchesAny } from "./filters
 const variant = (id: string, console?: Project["variants"][number]["console"]) => ({
   id,
   label: id,
-  flashMode: { ordered: true, steps: [] },
   console,
 });
 
