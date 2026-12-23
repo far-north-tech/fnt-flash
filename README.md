@@ -77,7 +77,8 @@ npm run build        # type check + production build into dist/
 npm run format       # Prettier
 ```
 
-Every pull request bumps the version (shown in the page footer) and adds its `CHANGELOG.md` section; CI checks both:
+Every pull request, except Dependabot's, bumps the version (shown in the page footer) and adds its `CHANGELOG.md`
+section; CI checks both:
 
 ```sh
 npm version --no-git-tag-version patch   # or minor / major: updates package.json and package-lock.json
@@ -101,15 +102,16 @@ npm version --no-git-tag-version patch   # or minor / major: updates package.jso
 ## Roadmap
 
 - [#1](https://github.com/far-north-tech/fnt-flash/issues/1) Offer firmware from the projects' GitHub releases
-- [#2](https://github.com/far-north-tech/fnt-flash/issues/2) Fuller "put the board in flash mode" guide (photos,
-  troubleshooting, Windows drivers)
-- [#3](https://github.com/far-north-tech/fnt-flash/issues/3) Detect the exact board from its running firmware
-  and enter the bootloader from the site: done with fnt-link (identify, enter bootloader, and updates for boards
-  with their own bootloader).
+- [#4](https://github.com/far-north-tech/fnt-flash/issues/4) Finish updates for boards with a secure bootloader
+  (`.sfb` files)
 
 Known limits of the MVP: `.bin` files only (no `.hex`/`.elf`). The written data isn't read back to verify it,
 because the library starts the firmware straight after writing. Detection only tells chips apart, so it can't
 tell apart two boards or variants built on the same part.
+
+## Security
+
+Report security problems privately: see [SECURITY.md](SECURITY.md).
 
 ## License
 
