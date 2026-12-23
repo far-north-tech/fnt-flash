@@ -7,7 +7,7 @@ package (Flipper's webdfu).
 
 ## Board configuration
 
-The boards the site knows about (name, chip, release repo, variants, flash-mode steps) are in
+The boards the site knows about (name, chip, release repo, variants) are in
 [`src/boards.ts`](src/boards.ts). The deployed page shows them to anyone who opens it. The tests use the placeholder
 boards in `src/projects.example.ts` instead.
 
@@ -23,7 +23,7 @@ boards in `src/projects.example.ts` instead.
    the site sends the file over the serial port, the board restarts to install it, and the site shows the version
    it comes back with. No flash mode is needed.
 3. Put the board in flash mode (its ROM USB bootloader). A detected board whose firmware allows it does this on
-   **Enter flash mode**; otherwise the page shows how for the selected board. Click
+   **Enter flash mode**; otherwise do it by hand, as the board's own documentation says. Click
    **Connect**: the site reads the bootloader's flash layout, says which board that chip belongs to, and warns if it
    doesn't match your selection.
 4. Click **Flash**: it erases the sectors the file covers, writes it, and starts the new firmware.

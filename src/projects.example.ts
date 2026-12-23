@@ -17,24 +17,11 @@ export const EXAMPLE_PROJECTS: Project[] = [
         id: "dev-kit",
         label: "Development kit",
         assetSuffix: "_devkit",
-        flashMode: {
-          ordered: true,
-          steps: [
-            "Fit a jumper between BOOT0 and VDD, then press RESET.",
-            "Connect the board's USB port to this computer.",
-            "After flashing, remove the jumper so the board starts the firmware at the next reset.",
-          ],
-        },
       },
       {
         id: "board",
         label: "Stand-alone board",
         assetSuffix: "_board",
-        flashMode: {
-          ordered: true,
-          steps: ["Hold BOOT, plug the USB cable into this computer, release BOOT."],
-          notes: ["Example note: shown under the steps, e.g. what to do if the board doesn't show up."],
-        },
         // ST's default USB serial (CDC) IDs, as STM32CubeMX generates them.
         console: { filters: [{ usbVendorId: 0x0483, usbProductId: 0x5740 }] },
       },
@@ -52,13 +39,6 @@ export const EXAMPLE_PROJECTS: Project[] = [
       {
         id: "default",
         label: "Example B",
-        flashMode: {
-          ordered: false,
-          steps: [
-            "Running board: use the firmware's own command to enter the bootloader, if it has one.",
-            "Otherwise: hold BOOT while plugging in the USB cable.",
-          ],
-        },
       },
     ],
   },
