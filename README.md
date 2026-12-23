@@ -7,16 +7,9 @@ package (Flipper's webdfu).
 
 ## Board configuration
 
-The boards the site knows about (name, chip, release repo, variants, flash-mode steps) come from
-`src/projects.local.ts`. That file is not committed. Without it, the site uses the placeholder boards in
-[`src/projects.example.ts`](src/projects.example.ts). To set it up, copy the example and describe your boards:
-
-```sh
-cp src/projects.example.ts src/projects.local.ts   # then rename EXAMPLE_PROJECTS to PROJECTS and edit
-```
-
-A deployment build needs the file too, for example written from a CI secret before `npm run build`. The deployed
-page shows the configured boards to anyone who opens it.
+The boards the site knows about (name, chip, release repo, variants, flash-mode steps) are in
+[`src/boards.ts`](src/boards.ts). The deployed page shows them to anyone who opens it. The tests use the placeholder
+boards in `src/projects.example.ts` instead.
 
 ## Using it
 
@@ -94,7 +87,8 @@ npm version --no-git-tag-version patch   # or minor / major: updates package.jso
 
 | Path                | What                                                                                    |
 | ------------------- | --------------------------------------------------------------------------------------- |
-| `src/projects.ts`   | Board configuration types; loads `projects.local.ts`, else `projects.example.ts`        |
+| `src/boards.ts`     | The boards the site offers                                                              |
+| `src/projects.ts`   | Board configuration types                                                               |
 | `src/dfu/device.ts` | Adapter over the `dfu` package; only `src/dfu/` imports it                              |
 | `src/dfu/layout.ts` | Parses the bootloader's DfuSe memory descriptor (`@Internal Flash /0x08000000/64*2Kg`)  |
 | `src/detect.ts`     | Matches the connected chip's flash layout to a project                                  |

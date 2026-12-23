@@ -1,6 +1,4 @@
 node_modules/
-# Real board configuration: see the README.
-src/projects.local.ts
 dist/
 *.log
 .DS_Store
