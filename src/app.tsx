@@ -28,8 +28,8 @@ type FlashState =
   | { kind: "idle" }
   | { kind: "busy"; progress: FlashProgress }
   | { kind: "done"; startConfirmed: boolean; installed?: { version: string; changed: boolean } }
-  /** An update sent over fnt-link: the board is restarting to install it, from version `from`. */
-  | { kind: "installing"; from: string }
+  /** An update sent over fnt-link: the board is restarting to install it. `from` is what it ran before. */
+  | { kind: "installing"; from: DeviceInfo }
   /** Another board answered after the restart, so the update's result isn't known. */
   | { kind: "unconfirmed" }
   | { kind: "failed"; message: string };
@@ -114,13 +114,14 @@ export function App() {
 
   /** Opens the board's console port (the picker, the first time) and asks its firmware what it is. */
   async function onDetect() {
+    const previous = detection;
     setDetection({ kind: "busy" });
     if (!serial.link()) {
       const filters = consoleFilters(PROJECTS);
       await serial.connect(filters.length ? filters : undefined);
     }
     if (!serial.link()) {
-      setDetection({ kind: "idle" });
+      setDetection(previous);
       addLog("info", "No serial port selected.");
       return;
     }
@@ -185,8 +186,9 @@ export function App() {
       // Back from installing an update: did the bootloader install it?
       setFlash((f) => {
         if (f.kind !== "installing") return f;
-        if (other) return { kind: "unconfirmed" };
-        const changed = info.version !== f.from;
+        // Compared with the updated board itself: the user may have picked another one with Detect again
+        if (isOtherBoard(f.from, info)) return { kind: "unconfirmed" };
+        const changed = info.version !== f.from.version;
         addLog(
           changed ? "info" : "error",
           changed
@@ -252,13 +254,17 @@ export function App() {
   const liveLink = detection.kind === "found" && serial.link() === detection.link;
   const identity = detection.kind === "found" ? detection.identity : null;
   // A detected board that takes updates through its own bootloader is updated over its serial port, not over DFU.
-  const linkUpdate = !!identity && canUpdate(identity.info);
+  // While it installs one, that holds even when the board isn't identified (its port is closed, or it didn't answer).
+  const installing = flash.kind === "installing";
+  const linkUpdate = installing || (!!identity && canUpdate(identity.info));
 
   const address = parseAddress(addressText);
   const imageFindings = useMemo(() => {
     if (!image) return null;
     // An update file is the firmware's own format: it checks the file itself.
-    if (linkUpdate) return { errors: checkUpdateImage(identity.info, image.data.byteLength), warnings: [] };
+    if (linkUpdate) {
+      return { errors: identity ? checkUpdateImage(identity.info, image.data.byteLength) : [], warnings: [] };
+    }
     return checkImage(image.name, image.data);
   }, [image, linkUpdate, identity]);
   const fitFindings =
@@ -357,7 +363,7 @@ export function App() {
       return;
     }
     addLog("info", "Sent and checked by the board. Restarting it to install the update…");
-    setFlash({ kind: "installing", from: detected.info.version });
+    setFlash({ kind: "installing", from: detected.info });
     try {
       await link.reset();
     } catch (err) {
@@ -409,9 +415,15 @@ export function App() {
               <button
                 class={identity ? undefined : "primary"}
                 onClick={onDetect}
-                disabled={detection.kind === "busy" || busy}
+                // Usable while an update installs, in case the board doesn't come back by itself, but not before
+                // it has restarted: it would still give its old version
+                disabled={detection.kind === "busy" || flash.kind === "busy" || (installing && liveLink)}
               >
-                {detection.kind === "busy" ? "Detecting…" : identity ? "Detect again" : "Detect board"}
+                {detection.kind === "busy"
+                  ? "Detecting…"
+                  : identity || installing
+                    ? "Detect again"
+                    : "Detect board"}
               </button>
               {serial.status.kind === "connected" && (
                 <>
