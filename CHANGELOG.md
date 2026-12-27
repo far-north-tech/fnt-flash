@@ -5,6 +5,14 @@ and versions follow [Semantic Versioning](https://semver.org/). Until 1.0.0 the 
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-27
+
+### Changed
+
+- The Tether is recognised by its firmware's new name, `tether` (from 0.5.0), as well as the old `null-tether`. The udev
+  rule matches both USB product names, `TETHER` and `NULL TETHER`: install it again before updating a board to 0.5.0.
+- The Tether's repository is `far-north-tech/tether`.
+
 ## [0.4.1] - 2026-12-23
 
 ### Security
@@ -139,7 +147,8 @@ First version: flashes a local `.bin` file to an STM32 board through its ROM USB
 - Version and commit in the page footer.
 - MIT license.
 
-[Unreleased]: https://github.com/far-north-tech/fnt-flash/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/far-north-tech/fnt-flash/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/far-north-tech/fnt-flash/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/far-north-tech/fnt-flash/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/far-north-tech/fnt-flash/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/far-north-tech/fnt-flash/compare/v0.3.1...v0.3.2

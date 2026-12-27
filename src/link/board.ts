@@ -42,14 +42,14 @@ export function createLink(
 /** What the running firmware said about itself, matched against the configured boards. */
 export interface BoardIdentity {
   info: DeviceInfo;
-  /** The configured board whose `id` is the firmware's `project`, if any. */
+  /** The configured board whose `id`, or a former one, is the firmware's `project`, if any. */
   project?: Project;
   /** The project's variant whose `id` is the firmware's `variant`; the only variant when the firmware gives none. */
   variant?: Variant;
 }
 
 export function matchBoard(info: DeviceInfo, projects: Project[]): BoardIdentity {
-  const project = projects.find((p) => p.id === info.project);
+  const project = projects.find((p) => p.id === info.project || p.formerIds?.includes(info.project));
   if (!project) return { info };
   const variant =
     info.variant !== undefined

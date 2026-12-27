@@ -30,6 +30,7 @@ export const EXAMPLE_PROJECTS: Project[] = [
   },
   {
     id: "example-b",
+    formerIds: ["old-example-b"],
     name: "Example B",
     repo: "owner/example-b",
     tagPrefix: "firmware-v",

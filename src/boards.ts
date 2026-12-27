@@ -27,10 +27,10 @@ export const PROJECTS: Project[] = [
     ],
   },
   {
-    // Still "null-tether" in its firmware, repository and command: `id` must equal what the firmware reports.
-    id: "null-tether",
+    id: "tether",
+    formerIds: ["null-tether"], // firmware up to 0.4.0
     name: "Tether",
-    repo: "simonsben/null-tether",
+    repo: "far-north-tech/tether",
     tagPrefix: "firmware-v",
     chip: { part: "STM32F042", flashStart: 0x0800_0000, flashSize: 32 * KiB },
     flashAddress: 0x0800_0000,
