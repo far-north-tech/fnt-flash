@@ -60,6 +60,11 @@ export function matchBoard(info: DeviceInfo, projects: Project[]): BoardIdentity
   return { info, project, ...(variant ? { variant } : {}) };
 }
 
+/** The hardware's version, from the project key `x_board`; undefined when the firmware doesn't report one. */
+export function boardVersion(info: DeviceInfo): string | undefined {
+  return info.entries["x_board"] || undefined;
+}
+
 /** Whether the firmware can start its ROM bootloader on request. Firmware behind its own bootloader can't. */
 export function canEnterBootloader(info: DeviceInfo): boolean {
   return info.commands.includes(Command.ENTER_BOOTLOADER);

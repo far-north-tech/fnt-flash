@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { DeviceInfo } from "./board";
 import { LinkError, Status } from "@far-north-tech/fnt-link";
-import { canEnterBootloader, canUpdate, checkUpdateImage, describeLinkError, matchBoard } from "./board";
+import {
+  boardVersion,
+  canEnterBootloader,
+  canUpdate,
+  checkUpdateImage,
+  describeLinkError,
+  matchBoard,
+} from "./board";
 import { PROJECTS } from "../projects";
 import { EXAMPLE_PROJECTS } from "../projects.example";
 
@@ -49,6 +56,17 @@ describe("matchBoard", () => {
   it("leaves an unknown variant or project unmatched", () => {
     expect(matchBoard(info({ variant: "other" }), EXAMPLE_PROJECTS).variant).toBeUndefined();
     expect(matchBoard(info({ project: "other" }), EXAMPLE_PROJECTS).project).toBeUndefined();
+  });
+});
+
+describe("boardVersion", () => {
+  it("reads the version the firmware reports as x_board", () => {
+    expect(boardVersion(info({ entries: { x_board: "0.4.0" } }))).toBe("0.4.0");
+  });
+
+  it("is undefined when the firmware leaves it out or empty", () => {
+    expect(boardVersion(info({}))).toBeUndefined();
+    expect(boardVersion(info({ entries: { x_board: "" } }))).toBeUndefined();
   });
 });
 

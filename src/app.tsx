@@ -6,6 +6,7 @@ import { DfuDevice, webUsbSupported, type FlashProgress, type LogFn } from "./df
 import { describeLayout, formatAddress, formatBytes } from "./dfu/layout";
 import { checkFit, checkImage, loadFirmwareFile, parseAddress, type FirmwareImage } from "./firmware";
 import {
+  boardVersion,
   canEnterBootloader,
   canUpdate,
   checkUpdateImage,
@@ -124,9 +125,10 @@ export function App() {
       const identity = matchBoard(await link.identify(), PROJECTS);
       setDetection({ kind: "found", identity, link, bootloader: "idle" });
       const { info, project: found, variant: foundVariant } = identity;
+      const board = boardVersion(info);
       addLog(
         "info",
-        `The firmware says: ${info.project}${info.variant ? ` (${info.variant})` : ""} ${info.version}.`,
+        `The firmware says: ${info.project}${info.variant ? ` (${info.variant})` : ""} ${info.version}${board ? `, board version ${board}` : ""}.`,
       );
       if (found) selectProject(found.id, foundVariant?.id);
       // Back from installing an update: did the bootloader install it?
@@ -623,6 +625,7 @@ function Step(props: {
 /** What the running firmware said about itself. Its strings are untrusted: shown as text only. */
 function Identity({ identity }: { identity: BoardIdentity }) {
   const { info, project, variant } = identity;
+  const board = boardVersion(info);
   return (
     <>
       <dl class="facts">
@@ -631,7 +634,13 @@ function Identity({ identity }: { identity: BoardIdentity }) {
           {project ? project.name : info.project}
           {variant ? ` · ${variant.label}` : info.variant ? ` · ${info.variant}` : ""}
         </dd>
-        <dt>Installed</dt>
+        {board && (
+          <>
+            <dt>Board version</dt>
+            <dd>{board}</dd>
+          </>
+        )}
+        <dt>Firmware version</dt>
         <dd>{info.version}</dd>
         {info.serial && (
           <>

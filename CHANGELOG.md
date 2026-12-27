@@ -5,6 +5,17 @@ and versions follow [Semantic Versioning](https://semver.org/). Until 1.0.0 the 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-27
+
+### Added
+
+- A detected board's hardware version is shown as **Board version**, when its firmware reports one (fnt-link `x_board`,
+  which the Tether sends once its board record is written).
+
+### Changed
+
+- A detected board's **Installed** version is now labelled **Firmware version**.
+
 ## [0.4.2] - 2026-12-27
 
 ### Changed
@@ -147,7 +158,8 @@ First version: flashes a local `.bin` file to an STM32 board through its ROM USB
 - Version and commit in the page footer.
 - MIT license.
 
-[Unreleased]: https://github.com/far-north-tech/fnt-flash/compare/v0.4.2...HEAD
+[Unreleased]: https://github.com/far-north-tech/fnt-flash/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/far-north-tech/fnt-flash/compare/v0.4.2...v0.5.0
 [0.4.2]: https://github.com/far-north-tech/fnt-flash/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/far-north-tech/fnt-flash/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/far-north-tech/fnt-flash/compare/v0.3.2...v0.4.0
