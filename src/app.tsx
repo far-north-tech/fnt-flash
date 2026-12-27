@@ -632,7 +632,7 @@ function Identity({ identity }: { identity: BoardIdentity }) {
         <dt>Board</dt>
         <dd>
           {project ? project.name : info.project}
-          {variant ? ` · ${variant.label}` : info.variant ? ` · ${info.variant}` : ""}
+          {info.serial && ` (${info.serial})`}
         </dd>
         {board && (
           <>
@@ -642,12 +642,6 @@ function Identity({ identity }: { identity: BoardIdentity }) {
         )}
         <dt>Firmware version</dt>
         <dd>{info.version}</dd>
-        {info.serial && (
-          <>
-            <dt>Serial</dt>
-            <dd>{info.serial}</dd>
-          </>
-        )}
       </dl>
       {!project && (
         <div class="notice warning">
