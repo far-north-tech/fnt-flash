@@ -11,9 +11,11 @@ import {
   canUpdate,
   checkUpdateImage,
   describeLinkError,
+  isOtherBoard,
   matchBoard,
   type BoardIdentity,
   type BoardLink,
+  type DeviceInfo,
 } from "./link/board";
 import { DEFAULT_FLASH_ADDRESS, PROJECTS, findProject } from "./projects";
 import { consoleFilters } from "./serial/filters";
@@ -28,13 +30,22 @@ type FlashState =
   | { kind: "done"; startConfirmed: boolean; installed?: { version: string; changed: boolean } }
   /** An update sent over fnt-link: the board is restarting to install it, from version `from`. */
   | { kind: "installing"; from: string }
+  /** Another board answered after the restart, so the update's result isn't known. */
+  | { kind: "unconfirmed" }
   | { kind: "failed"; message: string };
 
 /** Asking the running firmware what it is (fnt-link IDENTIFY), and sending it into its ROM bootloader. */
 type Detection =
   | { kind: "idle" }
   | { kind: "busy" }
-  | { kind: "found"; identity: BoardIdentity; link: BoardLink; bootloader: "idle" | "busy" | "requested" }
+  | {
+      kind: "found";
+      identity: BoardIdentity;
+      link: BoardLink;
+      bootloader: "idle" | "busy" | "requested";
+      /** Serial number of the board this one was mistaken for: the page reconnected to another board. */
+      insteadOf?: string;
+    }
   | { kind: "failed"; message: string };
 
 type View = "flash" | "console";
@@ -116,24 +127,65 @@ export function App() {
     await identifyOpenPort();
   }
 
-  /** Asks the firmware on the open console port what it is, and selects that board. */
-  async function identifyOpenPort() {
+  /** Opens the port picker to switch to another board; cancelling it, or picking the same one, changes nothing. */
+  async function onChooseBoard() {
+    const previous = detection;
+    const before = serial.link();
+    setDetection({ kind: "busy" });
+    const filters = consoleFilters(PROJECTS);
+    await serial.connect(filters.length ? filters : undefined);
+    const link = serial.link();
+    if (link && link === before) {
+      setDetection(previous);
+      return;
+    }
+    setFlash({ kind: "idle" }); // The last result was the other board's
+    if (!link) {
+      setDetection({ kind: "idle" });
+      addLog("error", "Could not connect to the board.");
+      return;
+    }
+    await identifyOpenPort();
+  }
+
+  /** Closes the board's port, so other programs can use it. The selected board and file stay. */
+  async function onDisconnectBoard() {
+    setDetection({ kind: "idle" });
+    setFlash({ kind: "idle" });
+    await serial.disconnect();
+    addLog("info", "Disconnected from the board.");
+  }
+
+  /** Asks the firmware on the open console port what it is, and selects that board. `expected` is the board that
+   *  was there before a reconnect: ports of the same kind look alike, so another board may have been opened. */
+  async function identifyOpenPort(expected?: DeviceInfo) {
     const link = serial.link();
     if (!link) return;
     setDetection({ kind: "busy" });
     try {
       const identity = matchBoard(await link.identify(), PROJECTS);
-      setDetection({ kind: "found", identity, link, bootloader: "idle" });
       const { info, project: found, variant: foundVariant } = identity;
+      const other = !!expected && isOtherBoard(expected, info);
+      setDetection({
+        kind: "found",
+        identity,
+        link,
+        bootloader: "idle",
+        ...(other ? { insteadOf: expected.serial } : {}),
+      });
       const board = boardVersion(info);
       addLog(
         "info",
         `The firmware says: ${info.project}${info.variant ? ` (${info.variant})` : ""} ${info.version}${board ? `, board version ${board}` : ""}.`,
       );
+      if (other) {
+        addLog("warning", `This is another board: serial ${info.serial}, not ${expected.serial} as before.`);
+      }
       if (found) selectProject(found.id, foundVariant?.id);
       // Back from installing an update: did the bootloader install it?
       setFlash((f) => {
         if (f.kind !== "installing") return f;
+        if (other) return { kind: "unconfirmed" };
         const changed = info.version !== f.from;
         addLog(
           changed ? "info" : "error",
@@ -163,7 +215,7 @@ export function App() {
   // installed version shown is the one now running.
   useEffect(() => {
     if (serial.status.kind === "connected" && detection.kind === "found" && !liveLink)
-      void identifyOpenPort();
+      void identifyOpenPort(detection.identity.info);
   }, [serial.status.kind]);
 
   /** Asks the running firmware to start the ROM bootloader; the user then connects to it in step 3. */
@@ -361,7 +413,25 @@ export function App() {
               >
                 {detection.kind === "busy" ? "Detecting…" : identity ? "Detect again" : "Detect board"}
               </button>
+              {serial.status.kind === "connected" && (
+                <>
+                  {" "}
+                  <button onClick={onChooseBoard} disabled={detection.kind === "busy" || busy}>
+                    Choose another board
+                  </button>{" "}
+                  <button onClick={onDisconnectBoard} disabled={detection.kind === "busy" || busy}>
+                    Disconnect
+                  </button>
+                </>
+              )}
               {identity && <Identity identity={identity} />}
+              {detection.kind === "found" && detection.insteadOf && (
+                <div class="notice warning">
+                  The page reconnected to another board: the one before had serial number{" "}
+                  <code>{detection.insteadOf}</code>. Click <strong>Choose another board</strong> to switch
+                  back.
+                </div>
+              )}
               {detection.kind === "failed" && (
                 <div class="notice warning">
                   Could not identify the board: {detection.message}. Pick it below.
@@ -730,6 +800,12 @@ function UpdateStep(props: { flash: FlashState; canUpdate: boolean; onUpdate: ()
         <div class="notice error">
           The board restarted but is still running {flash.installed.version}: its bootloader didn't install
           the update. Check that the file is for this board, and newer than what it runs.
+        </div>
+      )}
+      {flash.kind === "unconfirmed" && (
+        <div class="notice warning">
+          The page reconnected to another board, so it can't tell whether the update was installed. Choose the
+          updated board in step 1 to see its firmware version.
         </div>
       )}
       {flash.kind === "failed" && <div class="notice error">Update failed: {flash.message}</div>}

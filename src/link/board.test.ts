@@ -7,6 +7,7 @@ import {
   canUpdate,
   checkUpdateImage,
   describeLinkError,
+  isOtherBoard,
   matchBoard,
 } from "./board";
 import { PROJECTS } from "../projects";
@@ -67,6 +68,18 @@ describe("boardVersion", () => {
   it("is undefined when the firmware leaves it out or empty", () => {
     expect(boardVersion(info({}))).toBeUndefined();
     expect(boardVersion(info({ entries: { x_board: "" } }))).toBeUndefined();
+  });
+});
+
+describe("isOtherBoard", () => {
+  it("tells boards apart by serial number", () => {
+    expect(isOtherBoard(info({ serial: "A1" }), info({ serial: "B2" }))).toBe(true);
+    expect(isOtherBoard(info({ serial: "A1" }), info({ serial: "A1", version: "2.0.0" }))).toBe(false);
+  });
+
+  it("can't tell when either firmware gives no serial number", () => {
+    expect(isOtherBoard(info({}), info({ serial: "B2" }))).toBe(false);
+    expect(isOtherBoard(info({ serial: "A1" }), info({}))).toBe(false);
   });
 });
 

@@ -16,7 +16,8 @@ boards in `src/projects.example.ts` instead.
 1. Plug in the board and click **Detect board**. If its firmware speaks [fnt-link](https://github.com/far-north-tech/fnt-link)
    over its serial console, the site asks it what it is and selects the board and variant, and shows the installed
    version, and the board version if the firmware reports one. A board whose port was picked before is detected as
-   soon as the page opens. Otherwise
+   soon as the page opens. With several boards plugged in, **Choose another board** switches between them, and
+   **Disconnect** closes the port so another program can use it. Otherwise
    (board already in flash mode, other firmware) pick the board yourself, or **Other STM32** for anything else
    with the ROM DFU bootloader.
 2. Choose a `.bin` file: a release download or your own build. A detected board that updates through its own
