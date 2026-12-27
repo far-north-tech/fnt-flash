@@ -65,6 +65,11 @@ export function boardVersion(info: DeviceInfo): string | undefined {
   return info.entries["x_board"] || undefined;
 }
 
+/** Whether two answers came from different boards, by serial number. False when either gives none: no way to tell. */
+export function isOtherBoard(before: DeviceInfo, after: DeviceInfo): boolean {
+  return !!before.serial && !!after.serial && before.serial !== after.serial;
+}
+
 /** Whether the firmware can start its ROM bootloader on request. Firmware behind its own bootloader can't. */
 export function canEnterBootloader(info: DeviceInfo): boolean {
   return info.commands.includes(Command.ENTER_BOOTLOADER);

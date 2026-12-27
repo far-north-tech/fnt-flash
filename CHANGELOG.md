@@ -11,6 +11,9 @@ and versions follow [Semantic Versioning](https://semver.org/). Until 1.0.0 the 
 
 - A detected board's hardware version is shown as **Board version**, when its firmware reports one (fnt-link `x_board`,
   which the Tether sends once its board record is written).
+- **Choose another board** in step 1 opens the port picker again, to switch between several boards.
+- **Disconnect** in step 1 closes the board's port, as in the Console view.
+- A warning when the page reconnects to a different board than before (by serial number), for example after an update.
 
 ### Changed
 
