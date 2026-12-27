@@ -15,7 +15,8 @@ boards in `src/projects.example.ts` instead.
 
 1. Plug in the board and click **Detect board**. If its firmware speaks [fnt-link](https://github.com/far-north-tech/fnt-link)
    over its serial console, the site asks it what it is and selects the board and variant, and shows the installed
-   version. A board whose port was picked before is detected as soon as the page opens. Otherwise
+   version, and the board version if the firmware reports one. A board whose port was picked before is detected as
+   soon as the page opens. Otherwise
    (board already in flash mode, other firmware) pick the board yourself, or **Other STM32** for anything else
    with the ROM DFU bootloader.
 2. Choose a `.bin` file: a release download or your own build. A detected board that updates through its own
@@ -55,7 +56,8 @@ equal the board's and variant's `id`. The console connection runs the fnt-link c
 show up as console text and the Flash view's requests share the port with the Console view. Firmware that can start
 the ROM bootloader is flashed with the full image over DFU, as any other board; firmware behind its own bootloader
 (it lists the update commands, not `ENTER_BOOTLOADER`) is updated over fnt-link with its own update file, which the
-site sends as it is and the board checks.
+site sends as it is and the board checks. Firmware that knows its board's hardware version can report it in the
+project key `x_board` (`0.4.0`, for example), which the site shows as **Board version**.
 
 ## Development
 
