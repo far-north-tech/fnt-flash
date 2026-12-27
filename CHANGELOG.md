@@ -15,6 +15,7 @@ and versions follow [Semantic Versioning](https://semver.org/). Until 1.0.0 the 
 ### Changed
 
 - A detected board's **Installed** version is now labelled **Firmware version**.
+- **Board** shows the detected board's name and serial number, without its variant. The **Serial** row is gone.
 
 ## [0.4.2] - 2026-12-27
 
