@@ -35,6 +35,8 @@ export interface Variant {
 export interface Project {
   /** Also the `project` the firmware reports over fnt-link, so a detected board selects its project. */
   id: string;
+  /** Names older firmware reports as its `project`, from before the project was renamed. */
+  formerIds?: string[];
   name: string;
   /** GitHub repository releases come from (`owner/name`). */
   repo: string;

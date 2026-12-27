@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { DeviceInfo } from "./board";
 import { LinkError, Status } from "@far-north-tech/fnt-link";
 import { canEnterBootloader, canUpdate, checkUpdateImage, describeLinkError, matchBoard } from "./board";
+import { PROJECTS } from "../projects";
 import { EXAMPLE_PROJECTS } from "../projects.example";
 
 function info(fields: Partial<DeviceInfo>): DeviceInfo {
@@ -32,6 +33,17 @@ describe("matchBoard", () => {
 
   it("takes a project's only variant when the firmware names none", () => {
     expect(matchBoard(info({ project: "example-b" }), EXAMPLE_PROJECTS).variant?.id).toBe("default");
+  });
+
+  it("finds a renamed project by the name its older firmware reports", () => {
+    const m = matchBoard(info({ project: "old-example-b" }), EXAMPLE_PROJECTS);
+    expect(m.project?.id).toBe("example-b");
+    expect(m.variant?.id).toBe("default");
+  });
+
+  it("knows the Tether by its new and its old name", () => {
+    for (const project of ["tether", "null-tether"])
+      expect(matchBoard(info({ project }), PROJECTS).project?.name).toBe("Tether");
   });
 
   it("leaves an unknown variant or project unmatched", () => {
