@@ -527,15 +527,17 @@ export function App() {
               {liveLink ? "Board connected." : "Board disconnected. Detect it again in step 1."}
             </p>
           )}
-          {!linkUpdate && identity && detection.kind === "found" && (
-            <EnterBootloader
-              identity={identity}
-              live={liveLink}
-              state={detection.bootloader}
-              disabled={busy || !!device}
-              onClick={onEnterBootloader}
-            />
-          )}
+          {!linkUpdate &&
+            !device &&
+            detection.kind === "found" &&
+            (liveLink || detection.bootloader === "requested") && (
+              <EnterBootloader
+                identity={detection.identity}
+                state={detection.bootloader}
+                disabled={busy || connecting}
+                onClick={onEnterBootloader}
+              />
+            )}
           {!linkUpdate && (
             <>
               <p class="muted">
@@ -739,15 +741,15 @@ function Identity({ identity }: { identity: BoardIdentity }) {
   );
 }
 
-/** Step 3's shortcut: the detected firmware starts its ROM bootloader, no buttons or jumpers needed. */
+/** Step 3's shortcut: the detected firmware starts its ROM bootloader, no buttons or jumpers needed. Shown only while
+ *  that firmware can be asked, or has just been, and no device is connected over DFU yet. */
 function EnterBootloader(props: {
   identity: BoardIdentity;
-  live: boolean;
   state: "idle" | "busy" | "requested";
   disabled: boolean;
   onClick: () => void;
 }) {
-  const { identity, live, state, disabled, onClick } = props;
+  const { identity, state, disabled, onClick } = props;
   if (state === "requested") {
     return (
       <div class="notice ok">
@@ -758,19 +760,17 @@ function EnterBootloader(props: {
   if (!canEnterBootloader(identity.info)) {
     return (
       <p class="notice warning">
-        This firmware can't start the bootloader on request
-        {canUpdate(identity.info) ? " (it updates through its own bootloader)" : ""}. Put the board in flash
-        mode by hand, then connect below.
+        This firmware can't start the bootloader on request. Put the board in flash mode by hand, then connect
+        below.
       </p>
     );
   }
   return (
     <div class="detect">
       <p class="muted">The detected board can put itself in flash mode.</p>
-      <button onClick={onClick} disabled={disabled || !live || state === "busy"}>
+      <button onClick={onClick} disabled={disabled || state === "busy"}>
         {state === "busy" ? "Entering flash mode…" : "Enter flash mode"}
       </button>
-      {!live && <p class="muted">The board's serial port has closed: detect it again first.</p>}
     </div>
   );
 }
