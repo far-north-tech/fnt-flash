@@ -5,6 +5,13 @@ and versions follow [Semantic Versioning](https://semver.org/). Until 1.0.0 the 
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-28
+
+### Changed
+
+- Step 3 shows **Enter flash mode** only while it can be used: not once a device is connected in flash mode, or after the
+  detected board's serial port has closed.
+
 ## [0.5.0] - 2026-12-27
 
 ### Added
@@ -166,7 +173,8 @@ First version: flashes a local `.bin` file to an STM32 board through its ROM USB
 - Version and commit in the page footer.
 - MIT license.
 
-[Unreleased]: https://github.com/far-north-tech/fnt-flash/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/far-north-tech/fnt-flash/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/far-north-tech/fnt-flash/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/far-north-tech/fnt-flash/compare/v0.4.2...v0.5.0
 [0.4.2]: https://github.com/far-north-tech/fnt-flash/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/far-north-tech/fnt-flash/compare/v0.4.0...v0.4.1
